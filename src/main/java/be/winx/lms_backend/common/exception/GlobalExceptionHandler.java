@@ -24,8 +24,11 @@ public class GlobalExceptionHandler {
                 .body(List.of(new ErrorResponse(ex.getField(), ex.getMessage())));
     }
 
-
-
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(null, ex.getMessage()));
+    }
 
     //AI generated basic handeling of common exceptions
     @ExceptionHandler(MethodArgumentNotValidException.class)
