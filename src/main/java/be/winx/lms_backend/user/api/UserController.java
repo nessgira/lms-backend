@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,5 +47,12 @@ public class UserController {
             return ResponseEntity.created(URI.create("/users/me")).body(body);
         }
         return ResponseEntity.ok(body);
+    }
+
+    @GetMapping("/me")
+    public UserDto getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
+        log.info("GET /users/me called by keycloakId={}", jwt.getSubject());
+
+        return userMapper.toDto(userService.getUserByKeycloakId(UUID.fromString(jwt.getSubject())));
     }
 }

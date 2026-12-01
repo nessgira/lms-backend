@@ -1,5 +1,6 @@
 package be.winx.lms_backend.user.service;
 
+import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
@@ -36,5 +37,12 @@ public class UserService {
                     log.info("New user {} created with role {}", created.getId(), created.getRole());
                     return new ProvisionResult(created, true);
                 });
+    }
+
+    public User getUserByKeycloakId(UUID keycloakId) {
+        log.info("getUserByKeycloakId called for keycloakId={}", keycloakId);
+
+        return userRepository.findByKeycloakId(keycloakId)
+                .orElseThrow(() -> NotFoundException.userNotFound(keycloakId));
     }
 }
