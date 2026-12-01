@@ -44,6 +44,17 @@ class UserControllerTest {
     }
 
     @Test
+    void provisionCurrentUser_whenUserDoesNotExist_returns201() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
+        when(userService.provisionUser(any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
+
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"));
+    }
+
+    @Test
     void provisionCurrentUser_withoutToken_returns401() throws Exception {
         mockMvc.perform(post("/users/me"))
                 .andExpect(status().isUnauthorized());

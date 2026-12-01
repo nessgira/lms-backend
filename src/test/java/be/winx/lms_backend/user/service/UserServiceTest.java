@@ -41,4 +41,20 @@ class UserServiceTest {
         assertThat(existing.getEmail()).isEqualTo("new@example.com");
         verify(userRepository, never()).save(any());
     }
+
+    @Test
+    void provisionUser_whenUserDoesNotExist_createsNewUser() {
+        UUID keycloakId = UUID.randomUUID();
+        User existing = new User(keycloakId, "New name", "new@example.com", Role.STUDENT);
+        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.empty());
+        when(userRepository.save(any())).thenReturn(existing);
+
+        ProvisionResult result = userService.provisionUser(keycloakId, "New name", "new@example.com");
+
+        assertThat(result.created()).isTrue();
+        assertThat(result.user()).isSameAs(existing);
+        assertThat(existing.getDisplayName()).isEqualTo("New name");
+        assertThat(existing.getEmail()).isEqualTo("new@example.com");
+        verify(userRepository).save(any());
+    }
 }
