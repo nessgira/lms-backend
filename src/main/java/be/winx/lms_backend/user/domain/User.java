@@ -5,18 +5,15 @@ import jakarta.persistence.*;
 import java.util.UUID;
 
 @Entity
+@Table(name = "users")
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    @Column(columnDefinition = "uuid", updatable = false, nullable = false)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(nullable = false, unique = true, updatable = false)
     private UUID keycloakId;
-
-    @Column(nullable = false, unique = true)
-    private String userName;
 
     @Column(nullable = false)
     private String displayName;
@@ -25,14 +22,14 @@ public class User {
     private String email;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Role role;
 
-    private User() {
+    protected User() {
     }
 
-    public User(UUID keycloakId, String userName, String displayName, String email, Role role) {
+    public User(UUID keycloakId, String displayName, String email, Role role) {
         this.keycloakId = keycloakId;
-        this.userName = userName;
         this.displayName = displayName;
         this.email = email;
         this.role = role;
@@ -50,16 +47,17 @@ public class User {
         return displayName;
     }
 
-    public String getUserName() {
-        return userName;
-    }
-
     public String getEmail() {
         return email;
     }
 
     public Role getRole() {
         return role;
+    }
+
+    public void updateProfile(String displayName, String email) {
+        this.displayName = displayName;
+        this.email = email;
     }
 
     public boolean hasRole(Role role) {
