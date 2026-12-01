@@ -1,4 +1,4 @@
-package be.winx.lms_backend.common.health;
+package be.winx.lms_backend.health;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
