@@ -24,7 +24,7 @@ public class UserService {
     }
 
     @Transactional
-    public ProvisionResult provisionUser(UUID keycloakId, String displayName, String email) {
+    public ProvisionResult provisionUser(UUID keycloakId, String displayName, String email, Role role) {
         log.info("provisionUser called for keycloakId={}", keycloakId);
 
         return userRepository.findByKeycloakId(keycloakId)
@@ -34,7 +34,7 @@ public class UserService {
                     return new ProvisionResult(existing, false);
                 })
                 .orElseGet(() -> {
-                    User created = userRepository.save(new User(keycloakId, displayName, email, Role.STUDENT));
+                    User created = userRepository.save(new User(keycloakId, displayName, email, role));
                     log.info("New user {} created with role {}", created.getId(), created.getRole());
                     return new ProvisionResult(created, true);
                 });
