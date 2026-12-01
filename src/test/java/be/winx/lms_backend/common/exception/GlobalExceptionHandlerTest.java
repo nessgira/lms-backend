@@ -1,0 +1,88 @@
+package be.winx.lms_backend.common.exception;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("GlobalExceptionHandler")
+class GlobalExceptionHandlerTest {
+
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    @Test
+    @DisplayName("BusinessException with a field returns its status, field and message")
+    void givenBusinessExceptionWithField_whenHandled_thenReturnsItsStatusAndFieldError() {
+        BusinessException ex = new BusinessException("email", "email address is already registered", HttpStatus.CONFLICT);
+
+        ResponseEntity<List<ErrorResponse>> response = handler.handleBusiness(ex);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse("email", "email address is already registered")), response.getBody());
+    }
+
+    @Test
+    @DisplayName("BusinessException without a field returns a null field")
+    void givenBusinessExceptionWithoutField_whenHandled_thenFieldIsNull() {
+        BusinessException ex = new BusinessException("Course is full", HttpStatus.BAD_REQUEST);
+
+        ResponseEntity<List<ErrorResponse>> response = handler.handleBusiness(ex);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse(null, "Course is full")), response.getBody());
+    }
+
+    @Test
+    @DisplayName("Validation errors return 400 with one error per field")
+    void givenInvalidField_whenHandled_thenReturns400WithFieldErrors() {
+        BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "request");
+        bindingResult.addError(new FieldError("request", "email", "must be a well-formed email address"));
+        MethodArgumentNotValidException ex = mock(MethodArgumentNotValidException.class);
+        when(ex.getBindingResult()).thenReturn(bindingResult);
+
+        ResponseEntity<List<ErrorResponse>> response = handler.handleValidation(ex);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse("email", "must be a well-formed email address")), response.getBody());
+    }
+
+    @Test
+    @DisplayName("Unreadable body returns 400 'Malformed request body'")
+    void givenMalformedBody_whenHandled_thenReturns400() {
+        ResponseEntity<List<ErrorResponse>> response =
+                handler.handleUnreadable(mock(HttpMessageNotReadableException.class));
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse(null, "Malformed request body")), response.getBody());
+    }
+
+    @Test
+    @DisplayName("Unknown URL returns 404 'Resource not found'")
+    void givenUnknownResource_whenHandled_thenReturns404() {
+        ResponseEntity<List<ErrorResponse>> response =
+                handler.handleNotFound(mock(NoResourceFoundException.class));
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse(null, "Resource not found")), response.getBody());
+    }
+
+    @Test
+    @DisplayName("Any other exception returns 500 with a generic message")
+    void givenUnexpectedException_whenHandled_thenReturns500() {
+        ResponseEntity<List<ErrorResponse>> response = handler.handleUnexpected(new RuntimeException("boom"));
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse(null, "An unexpected error occurred")), response.getBody());
+    }
+}
