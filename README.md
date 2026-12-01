@@ -1,3 +1,5 @@
+[![Backend CI](https://github.com/nessgira/lms-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/nessgira/lms-backend/actions/workflows/ci.yml)
+
 # LMS Application
 
 ![logo.png](images/logo.png)
