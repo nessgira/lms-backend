@@ -1,5 +1,6 @@
 package be.winx.lms_backend.user.service;
 
+import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
@@ -13,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -56,5 +58,28 @@ class UserServiceTest {
         assertThat(existing.getDisplayName()).isEqualTo("New name");
         assertThat(existing.getEmail()).isEqualTo("new@example.com");
         verify(userRepository).save(any());
+    }
+
+    @Test
+    void getUserByKeycloakId_whenUserAlreadyExists_returnsUser() {
+        UUID keycloakId = UUID.randomUUID();
+        User existing = new User(keycloakId, "New name", "new@example.com", Role.STUDENT);
+        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(existing));
+
+        User foundUser = userService.getUserByKeycloakId(keycloakId);
+
+        assertThat(foundUser)
+                .usingRecursiveComparison()
+                .isEqualTo(existing);
+    }
+
+    @Test
+    void getUserByKeycloakId_whenUserDoesNotExist_throwNotFoundException() {
+        UUID keycloakId = UUID.randomUUID();
+        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.getUserByKeycloakId(keycloakId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("User with keycloakId " + keycloakId + " not found.");
     }
 }

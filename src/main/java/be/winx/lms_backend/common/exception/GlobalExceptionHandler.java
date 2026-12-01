@@ -24,6 +24,12 @@ public class GlobalExceptionHandler {
                 .body(List.of(new ErrorResponse(ex.getField(), ex.getMessage())));
     }
 
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(null, ex.getMessage()));
+    }
+
     //AI generated basic handeling of common exceptions
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<List<ErrorResponse>> handleValidation(MethodArgumentNotValidException ex) {
