@@ -24,9 +24,11 @@ public class UserController {
     private static final String EMAIL_CLAIM = "email";
 
     private final UserService userService;
+    private final UserMapper userMapper;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, UserMapper userMapper) {
         this.userService = userService;
+        this.userMapper = userMapper;
     }
 
     @PostMapping("/me")
@@ -38,7 +40,7 @@ public class UserController {
                 jwt.getClaimAsString(DISPLAY_NAME_CLAIM),
                 jwt.getClaimAsString(EMAIL_CLAIM)
         );
-        UserDto body = UserMapper.toDto(result.user());
+        UserDto body = userMapper.toDto(result.user());
 
         if (result.created()) {
             return ResponseEntity.created(URI.create("/users/me")).body(body);
