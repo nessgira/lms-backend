@@ -20,6 +20,26 @@ jobs:
 
       - run: mvn -B verify
 
+      - name: Coverage summary
+        if: always()
+        run: |
+          f=target/site/jacoco/jacoco.csv
+          [ -f "$f" ] || { echo "No coverage report found" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          awk -F, '
+            NR > 1 {
+              lm += $8; lc += $9; bm += $6; bc += $7
+              t = $8 + $9
+              if (t > 0 && 100 * $9 / t < 80)
+                rows = rows sprintf("| `%s.%s` | %.0f%% | %d |\n", $2, $3, 100 * $9 / t, $8)
+            }
+            END {
+              lt = lm + lc; bt = bm + bc
+              printf "## Backend coverage\n\n| | Covered |\n|---|---|\n"
+              printf "| Lines | %.1f%% |\n| Branches | %.1f%% |\n", (lt ? 100 * lc / lt : 100), (bt ? 100 * bc / bt : 100)
+              if (rows != "")
+                printf "\n### Classes under 80%% line coverage\n\n| Class | Lines | Missed lines |\n|---|---|---|\n%s", rows
+            }' "$f" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v6
         if: always()
         with:
