@@ -1,0 +1,82 @@
+package be.winx.lms_backend.user;
+
+import be.winx.lms_backend.user.domain.Role;
+import be.winx.lms_backend.user.domain.User;
+import be.winx.lms_backend.user.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Happy path for ACC-1: a user who just registered in Keycloak calls POST /users/me
+ * and gets a local profile. Runs the whole application against an in-memory database;
+ * only Keycloak is replaced by a fake token.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class UserProvisioningE2ETest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Test
+    void newlyRegisteredUser_getsLocalStudentProfile() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+
+        mockMvc.perform(post("/users/me")
+                        .with(jwt().jwt(token -> token
+                                .subject(keycloakId.toString())
+                                .claim("display_name", "Ada")
+                                .claim("email", "ada@example.com"))))
+                .andExpectAll(
+                        status().isCreated(),
+                        header().string("Location", "/users/me"),
+                        jsonPath("$.id").isNotEmpty(),
+                        jsonPath("$.displayName").value("Ada"),
+                        jsonPath("$.email").value("ada@example.com"),
+                        jsonPath("$.role").value("STUDENT")
+                );
+
+        User saved = userRepository.findByKeycloakId(keycloakId).orElseThrow();
+        assertThat(saved.getDisplayName()).isEqualTo("Ada");
+        assertThat(saved.getEmail()).isEqualTo("ada@example.com");
+        assertThat(saved.getRole()).isEqualTo(Role.STUDENT);
+    }
+
+    @Test
+    @DirtiesContext
+    void loggedInUser_getsLocalStudentProfile() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        User saved = userRepository.save(new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT));
+
+        mockMvc.perform(get("/users/me")
+                        .with(jwt().jwt(token -> token
+                                .subject(keycloakId.toString())
+                                .claim("display_name", "Ada")
+                                .claim("email", "ada@example.com"))))
+                .andExpectAll(status().isOk(),
+                        jsonPath("$.id").value(saved.getId().toString()),
+                        jsonPath("$.displayName").value("Ada"),
+                        jsonPath("$.email").value("ada@example.com"),
+                        jsonPath("$.role").value("STUDENT")
+                );
+    }
+}
