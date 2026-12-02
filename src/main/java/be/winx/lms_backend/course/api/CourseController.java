@@ -1,7 +1,7 @@
 package be.winx.lms_backend.course.api;
 
 import be.winx.lms_backend.course.api.dto.CourseDto;
-import be.winx.lms_backend.course.api.dto.CreateCourse;
+import be.winx.lms_backend.course.api.dto.CreateCourseRequest;
 import be.winx.lms_backend.course.service.CourseService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -29,7 +29,7 @@ public class CourseController {
     @PostMapping
     @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
-    public CourseDto createCourse(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateCourse createCourse) {
+    public CourseDto createCourse(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateCourseRequest createCourse) {
         log.info("POST /courses called by keycloakId={}", jwt.getSubject());
         return courseMapper.toDto(courseService.createCourse(createCourse.name()));
     }
