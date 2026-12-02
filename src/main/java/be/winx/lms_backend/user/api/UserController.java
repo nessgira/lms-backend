@@ -17,14 +17,20 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 public class UserController {
 
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
     private static final String DISPLAY_NAME_CLAIM = "display_name";
+    private static final String NAME_CLAIM = "name";
+    private static final String GIVEN_NAME_CLAIM = "given_name";
+    private static final String FAMILY_NAME_CLAIM = "family_name";
+    private static final String USERNAME_CLAIM = "preferred_username";
     private static final String EMAIL_CLAIM = "email";
     private static final String RESOURCE_ACCESS_CLAIM = "resource_access";
     private static final String ROLES_KEY = "roles";
@@ -45,20 +51,46 @@ public class UserController {
 
     @PostMapping("/me")
     public ResponseEntity<UserDto> provisionCurrentUser(@AuthenticationPrincipal Jwt jwt) {
-        log.info("POST /users/me called by keycloakId={}", jwt.getSubject());
+        log.info("POST /api/users/me called by keycloakId={}", jwt.getSubject());
 
+        Role role = roleOf(jwt);
         ProvisionResult result = userService.provisionUser(
                 keycloakIdOf(jwt),
-                jwt.getClaimAsString(DISPLAY_NAME_CLAIM),
+                displayNameOf(jwt),
                 jwt.getClaimAsString(EMAIL_CLAIM),
-                roleOf(jwt)
+                role
         );
         UserDto body = userMapper.toDto(result.user());
 
         if (result.created()) {
-            return ResponseEntity.created(URI.create("/users/me")).body(body);
+            return ResponseEntity.created(URI.create("/api/users/me")).body(body);
         }
         return ResponseEntity.ok(body);
+    }
+
+    /**
+     * Users who registered through the Keycloak registration page have no {@code display_name} claim,
+     * only first and last name: fall back to {@code name}, then first + last name, then the username.
+     */
+    private static String displayNameOf(Jwt jwt) {
+        String fullName = Stream.of(jwt.getClaimAsString(GIVEN_NAME_CLAIM), jwt.getClaimAsString(FAMILY_NAME_CLAIM))
+                .filter(UserController::hasText)
+                .map(String::trim)
+                .collect(Collectors.joining(" "));
+
+        return Stream.of(
+                        jwt.getClaimAsString(DISPLAY_NAME_CLAIM),
+                        jwt.getClaimAsString(NAME_CLAIM),
+                        fullName,
+                        jwt.getClaimAsString(USERNAME_CLAIM))
+                .filter(UserController::hasText)
+                .map(String::trim)
+                .findFirst()
+                .orElseThrow(() -> new ForbiddenException("User with keycloakId " + keycloakIdOf(jwt) + " is missing a name in the access token."));
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private Role roleOf(Jwt jwt) {
@@ -80,7 +112,7 @@ public class UserController {
 
     @GetMapping("/me")
     public UserDto getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
-        log.info("GET /users/me called by keycloakId={}", jwt.getSubject());
+        log.info("GET /api/users/me called by keycloakId={}", jwt.getSubject());
 
         return userMapper.toDto(userService.getUserByKeycloakId(UUID.fromString(jwt.getSubject())));
     }
