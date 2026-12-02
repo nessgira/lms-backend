@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(null, ex.getMessage()));
     }
 
-    //AI generated basic handeling of common exceptions
+    //AI generated basic handling of common exceptions
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<List<ErrorResponse>> handleValidation(MethodArgumentNotValidException ex) {
         List<ErrorResponse> errors = ex.getBindingResult().getFieldErrors().stream()
