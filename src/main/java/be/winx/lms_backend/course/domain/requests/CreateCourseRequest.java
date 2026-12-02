@@ -1,4 +1,4 @@
-package be.winx.lms_backend.course.api.dto;
+package be.winx.lms_backend.course.domain.requests;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
