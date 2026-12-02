@@ -35,7 +35,7 @@ class UserServiceTest {
         User existing = new User(keycloakId, "Old name", "old@example.com", Role.STUDENT);
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(existing));
 
-        ProvisionResult result = userService.provisionUser(keycloakId, "New name", "new@example.com");
+        ProvisionResult result = userService.provisionUser(keycloakId, "New name", "new@example.com", Role.STUDENT);
 
         assertThat(result.created()).isFalse();
         assertThat(result.user()).isSameAs(existing);
@@ -51,7 +51,7 @@ class UserServiceTest {
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenReturn(existing);
 
-        ProvisionResult result = userService.provisionUser(keycloakId, "New name", "new@example.com");
+        ProvisionResult result = userService.provisionUser(keycloakId, "New name", "new@example.com", Role.STUDENT);
 
         assertThat(result.created()).isTrue();
         assertThat(result.user()).isSameAs(existing);

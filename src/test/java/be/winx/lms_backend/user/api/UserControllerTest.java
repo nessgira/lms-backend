@@ -11,15 +11,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,7 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(UserController.class)
 @Import({SecurityConfig.class, UserMapper.class})
+@TestPropertySource(properties = "keycloak.roles-client-id=" + UserControllerTest.CLIENT_ID)
 class UserControllerTest {
+    static final String CLIENT_ID = "test-client";
 
     @Autowired
     private MockMvc mockMvc;
@@ -36,23 +40,85 @@ class UserControllerTest {
     private UserService userService;
 
     @Test
-    void provisionCurrentUser_whenUserAlreadyExists_returns200() throws Exception {
+    void provisionCurrentUser_withStudentRole_whenUserAlreadyExists_returns200() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userService.provisionUser(any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
+        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"));
+
+        verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.STUDENT));
+    }
+
+    @Test
+    void provisionCurrentUser_withCoachRole_passesCoachToService() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
+        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
+
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+                        .subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("coach")))))))
+                .andExpect(status().isOk());
+
+        verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
+    }
+
+    @Test
+    void provisionCurrentUser_withCoachAndStudentRole_passesCoachToService() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
+        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
+
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+                        .subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("coach", "student")))))))
+                .andExpect(status().isOk());
+
+        verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
+    }
+
+    @Test
+    void provisionCurrentUser_withoutResourceAccess_returns403() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+                        .subject(keycloakId.toString()))))
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing fields in the access token.")
+                );
+    }
+
+    @Test
+    void provisionCurrentUser_withoutValidRoles_returns403() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+                        .subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("invalid")))))))
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing valid role.")
+                );
     }
 
     @Test
     void provisionCurrentUser_whenUserDoesNotExist_returns201() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userService.provisionUser(any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
+        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
     }
@@ -102,4 +168,6 @@ class UserControllerTest {
 
         verifyNoInteractions(userService);
     }
+
+
 }
