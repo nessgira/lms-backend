@@ -1,7 +1,6 @@
-package be.winx.lms_backend.user.keycloak;
+package be.winx.lms_backend.user.service;
 
 import be.winx.lms_backend.common.exception.BusinessException;
-import be.winx.lms_backend.user.service.KeycloakUserService;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.core.Response;

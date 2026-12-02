@@ -4,7 +4,6 @@ import be.winx.lms_backend.common.exception.BusinessException;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
-import be.winx.lms_backend.user.service.KeycloakUserService;
 import be.winx.lms_backend.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
