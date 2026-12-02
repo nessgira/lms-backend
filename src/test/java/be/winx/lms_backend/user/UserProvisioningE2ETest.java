@@ -1,5 +1,6 @@
 package be.winx.lms_backend.user;
 
+
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
@@ -9,8 +10,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,7 +33,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties = "keycloak.roles-client-id=" + UserProvisioningE2ETest.CLIENT_ID)
 class UserProvisioningE2ETest {
+
+    static final String CLIENT_ID = "test-client";
 
     @Autowired
     private MockMvc mockMvc;
@@ -45,6 +52,8 @@ class UserProvisioningE2ETest {
                         .with(jwt().jwt(token -> token
                                 .subject(keycloakId.toString())
                                 .claim("display_name", "Ada")
+                                .claim("resource_access",
+                                        Map.of(CLIENT_ID, Map.of("roles", List.of("student"))))
                                 .claim("email", "ada@example.com"))))
                 .andExpectAll(
                         status().isCreated(),
@@ -62,20 +71,19 @@ class UserProvisioningE2ETest {
     }
 
     @Test
-    @DirtiesContext
     void loggedInUser_getsLocalStudentProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        User saved = userRepository.save(new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT));
+        User saved = userRepository.save(new User(keycloakId, "existing", "existing@example.com", Role.STUDENT));
 
         mockMvc.perform(get("/users/me")
                         .with(jwt().jwt(token -> token
                                 .subject(keycloakId.toString())
-                                .claim("display_name", "Ada")
-                                .claim("email", "ada@example.com"))))
+                                .claim("display_name", "existing")
+                                .claim("email", "existing@example.com"))))
                 .andExpectAll(status().isOk(),
                         jsonPath("$.id").value(saved.getId().toString()),
-                        jsonPath("$.displayName").value("Ada"),
-                        jsonPath("$.email").value("ada@example.com"),
+                        jsonPath("$.displayName").value("existing"),
+                        jsonPath("$.email").value("existing@example.com"),
                         jsonPath("$.role").value("STUDENT")
                 );
     }

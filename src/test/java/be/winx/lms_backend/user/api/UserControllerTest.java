@@ -45,7 +45,9 @@ class UserControllerTest {
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"));
 
@@ -114,7 +116,9 @@ class UserControllerTest {
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
     }
