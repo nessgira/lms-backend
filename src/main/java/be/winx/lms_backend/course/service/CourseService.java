@@ -1,0 +1,30 @@
+package be.winx.lms_backend.course.service;
+
+import be.winx.lms_backend.course.domain.Course;
+import be.winx.lms_backend.course.repository.CourseRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class CourseService {
+
+    private static final Logger log = LoggerFactory.getLogger(CourseService.class);
+
+    private final CourseRepository courseRepository;
+
+    public CourseService(CourseRepository courseRepository) {
+        this.courseRepository = courseRepository;
+    }
+
+    @Transactional
+    public Course createCourse(String name) {
+        log.info("createCourse called");
+
+        Course created = courseRepository.save(new Course(name));
+        log.info("New course {} created", created.getId());
+        return created;
+    }
+}
