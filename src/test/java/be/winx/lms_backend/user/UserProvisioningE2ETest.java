@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Happy path for ACC-1: a user who just registered in Keycloak calls POST /users/me
+ * Happy path for ACC-1: a user who just registered in Keycloak calls POST /api/users/me
  * and gets a local profile. Runs the whole application against an in-memory database;
  * only Keycloak is replaced by a fake token.
  */
@@ -39,7 +39,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
     void newlyRegisteredUser_getsLocalStudentProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
 
-        mockMvc.perform(post("/users/me")
+        mockMvc.perform(post("/api/users/me")
                         .with(jwt().jwt(token -> token
                                 .subject(keycloakId.toString())
                                 .claim("display_name", "Ada")
@@ -48,7 +48,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
                                 .claim("email", "ada@example.com"))))
                 .andExpectAll(
                         status().isCreated(),
-                        header().string("Location", "/users/me"),
+                        header().string("Location", "/api/users/me"),
                         jsonPath("$.id").isNotEmpty(),
                         jsonPath("$.displayName").value("Ada"),
                         jsonPath("$.email").value("ada@example.com"),
@@ -62,11 +62,39 @@ class UserProvisioningE2ETest extends E2ETestBase {
     }
 
     @Test
+    void userRegisteredThroughKeycloakPage_withoutDisplayNameClaim_getsProfileWithFullName() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        String email = "grace-" + keycloakId + "@example.com";
+
+        // Shape of a token right after the Keycloak registration page: no display_name claim
+        mockMvc.perform(post("/api/users/me")
+                        .with(jwt().jwt(token -> token
+                                .subject(keycloakId.toString())
+                                .claim("name", "Grace Hopper")
+                                .claim("given_name", "Grace")
+                                .claim("family_name", "Hopper")
+                                .claim("preferred_username", email)
+                                .claim("email", email)
+                                .claim("resource_access",
+                                        Map.of(CLIENT_ID, Map.of("roles", List.of("STUDENT")))))))
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.displayName").value("Grace Hopper"),
+                        jsonPath("$.role").value("STUDENT")
+                );
+
+        User saved = userRepository.findByKeycloakId(keycloakId).orElseThrow();
+        assertThat(saved.getDisplayName()).isEqualTo("Grace Hopper");
+        assertThat(saved.getEmail()).isEqualTo(email);
+        assertThat(saved.getRole()).isEqualTo(Role.STUDENT);
+    }
+
+    @Test
     void loggedInUser_getsLocalStudentProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User saved = userRepository.save(new User(keycloakId, "existing", "existing@example.com", Role.STUDENT));
 
-        mockMvc.perform(get("/users/me")
+        mockMvc.perform(get("/api/users/me")
                         .with(jwt().jwt(token -> token
                                 .subject(keycloakId.toString())
                                 .claim("display_name", "existing")
