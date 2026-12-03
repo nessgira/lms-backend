@@ -23,7 +23,7 @@ public class UserController {
 
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
-    private static final String DISPLAY_NAME_CLAIM = "display_name";
+    private static final String DISPLAY_NAME_CLAIM = "name";
     private static final String EMAIL_CLAIM = "email";
     private static final String RESOURCE_ACCESS_CLAIM = "resource_access";
     private static final String ROLES_KEY = "roles";
