@@ -1,6 +1,7 @@
 package be.winx.lms_backend.user.service;
 
 import be.winx.lms_backend.common.exception.BusinessException;
+import be.winx.lms_backend.user.service.KeycloakUserService.ProfileSnapshot;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.core.Response;
@@ -38,6 +39,8 @@ class KeycloakUserServiceTest {
     private UsersResource users;
     @Mock
     private UserResource userResource;
+    @Mock
+    private KeycloakPasswordVerifier passwordVerifier;
 
     @InjectMocks
     private KeycloakUserService keycloakUserService;
@@ -49,20 +52,105 @@ class KeycloakUserServiceTest {
     }
 
     @Test
-    void updateProfile_setsDisplayNameEmailAndUsername_andKeepsOtherAttributes() {
+    void updateProfile_setsDisplayNameAndNewUnverifiedEmail_keepsUsernameAndOtherAttributes() {
         UserRepresentation existing = new UserRepresentation();
+        existing.setUsername("ada");
+        existing.setEmail("ada@example.com");
+        existing.setEmailVerified(true);
         existing.singleAttribute("display_name", "Ada");
         existing.singleAttribute("other", "kept");
         when(userResource.toRepresentation()).thenReturn(existing);
 
-        keycloakUserService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com");
+        ProfileSnapshot previous = keycloakUserService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com");
 
+        assertThat(previous).isEqualTo(new ProfileSnapshot("Ada", "ada@example.com", true));
         ArgumentCaptor<UserRepresentation> captor = ArgumentCaptor.forClass(UserRepresentation.class);
         verify(userResource).update(captor.capture());
         assertThat(captor.getValue().firstAttribute("display_name")).isEqualTo("Ada Lovelace");
         assertThat(captor.getValue().firstAttribute("other")).isEqualTo("kept");
         assertThat(captor.getValue().getEmail()).isEqualTo("new@example.com");
-        assertThat(captor.getValue().getUsername()).isEqualTo("new@example.com");
+        assertThat(captor.getValue().isEmailVerified()).isFalse();
+        assertThat(captor.getValue().getUsername()).isEqualTo("ada");
+    }
+
+    @Test
+    void updateProfile_sameEmail_keepsEmailVerified() {
+        UserRepresentation existing = new UserRepresentation();
+        existing.setEmail("ada@example.com");
+        existing.setEmailVerified(true);
+        when(userResource.toRepresentation()).thenReturn(existing);
+
+        keycloakUserService.updateProfile(keycloakId, "Ada Lovelace", "ada@example.com");
+
+        ArgumentCaptor<UserRepresentation> captor = ArgumentCaptor.forClass(UserRepresentation.class);
+        verify(userResource).update(captor.capture());
+        assertThat(captor.getValue().isEmailVerified()).isTrue();
+    }
+
+    @Test
+    void updateProfile_whenKeycloakAnswers400_throwsBadRequest() {
+        when(userResource.toRepresentation()).thenReturn(new UserRepresentation());
+        doThrow(new ClientErrorException(Response.Status.BAD_REQUEST)).when(userResource).update(any());
+
+        assertThatThrownBy(() -> keycloakUserService.updateProfile(keycloakId, "Ada", "new@example.com"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("profile could not be updated")
+                .extracting("status").isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void restoreProfile_putsBackDisplayNameEmailAndVerification() {
+        UserRepresentation current = new UserRepresentation();
+        current.setEmail("new@example.com");
+        current.setEmailVerified(false);
+        current.singleAttribute("display_name", "Bloom");
+        when(userResource.toRepresentation()).thenReturn(current);
+
+        keycloakUserService.restoreProfile(keycloakId, new ProfileSnapshot("Ada", "ada@example.com", true));
+
+        ArgumentCaptor<UserRepresentation> captor = ArgumentCaptor.forClass(UserRepresentation.class);
+        verify(userResource).update(captor.capture());
+        assertThat(captor.getValue().firstAttribute("display_name")).isEqualTo("Ada");
+        assertThat(captor.getValue().getEmail()).isEqualTo("ada@example.com");
+        assertThat(captor.getValue().isEmailVerified()).isTrue();
+    }
+
+    @Test
+    void restoreProfile_withoutPreviousDisplayName_removesAttribute() {
+        UserRepresentation current = new UserRepresentation();
+        current.singleAttribute("display_name", "Bloom");
+        when(userResource.toRepresentation()).thenReturn(current);
+
+        keycloakUserService.restoreProfile(keycloakId, new ProfileSnapshot(null, "ada@example.com", false));
+
+        ArgumentCaptor<UserRepresentation> captor = ArgumentCaptor.forClass(UserRepresentation.class);
+        verify(userResource).update(captor.capture());
+        assertThat(captor.getValue().getAttributes()).doesNotContainKey("display_name");
+    }
+
+    @Test
+    void verifyCurrentPassword_whenPasswordMatches_doesNotThrow() {
+        UserRepresentation user = new UserRepresentation();
+        user.setUsername("ada");
+        when(userResource.toRepresentation()).thenReturn(user);
+        when(passwordVerifier.matches("ada", "current")).thenReturn(true);
+
+        keycloakUserService.verifyCurrentPassword(keycloakId, "current");
+
+        verify(passwordVerifier).matches("ada", "current");
+    }
+
+    @Test
+    void verifyCurrentPassword_whenPasswordIsWrong_throwsBadRequest() {
+        UserRepresentation user = new UserRepresentation();
+        user.setUsername("ada");
+        when(userResource.toRepresentation()).thenReturn(user);
+        when(passwordVerifier.matches("ada", "wrong")).thenReturn(false);
+
+        assertThatThrownBy(() -> keycloakUserService.verifyCurrentPassword(keycloakId, "wrong"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("current password is incorrect")
+                .extracting("status").isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test

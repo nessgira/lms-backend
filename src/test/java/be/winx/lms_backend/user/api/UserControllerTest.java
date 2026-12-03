@@ -176,14 +176,14 @@ class UserControllerTest {
     void updateCurrentUser_withValidBody_returns200WithUpdatedProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User updated = new User(keycloakId, "Ada Lovelace", "new@example.com", Role.STUDENT);
-        when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com", "s3cret!", "s3cret!"))
+        when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com", "old-pass", "s3cret!", "s3cret!"))
                 .thenReturn(updated);
 
         mockMvc.perform(put("/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName": "Ada Lovelace", "email": "new@example.com",
+                                {"displayName": "Ada Lovelace", "email": "new@example.com", "currentPassword": "old-pass",
                                  "password": "s3cret!", "repeatPassword": "s3cret!"}
                                 """))
                 .andExpectAll(
@@ -213,7 +213,7 @@ class UserControllerTest {
     @Test
     void updateCurrentUser_whenEmailAlreadyExists_returns409() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.updateProfile(any(), any(), any(), any(), any()))
+        when(userService.updateProfile(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT));
 
         mockMvc.perform(put("/users/me")

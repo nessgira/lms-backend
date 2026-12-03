@@ -16,6 +16,10 @@ public class KeycloakAdminConfig {
                            @Value("${keycloak.realm}") String realm,
                            @Value("${keycloak.admin-client.client-id}") String clientId,
                            @Value("${keycloak.admin-client.client-secret}") String clientSecret) {
+        // The client only fetches a token on its first call, so check the secret at startup.
+        if (clientSecret.isBlank()) {
+            throw new IllegalStateException("keycloak.admin-client.client-secret is empty: set KEYCLOAK_BACKEND_SECRET");
+        }
         return KeycloakBuilder.builder()
                 .serverUrl(serverUrl)
                 .realm(realm)

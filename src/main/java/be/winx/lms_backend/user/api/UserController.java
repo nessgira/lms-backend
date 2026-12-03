@@ -92,6 +92,7 @@ public class UserController {
                 keycloakIdOf(jwt),
                 updateUserRequest.displayName(),
                 updateUserRequest.email(),
+                updateUserRequest.currentPassword(),
                 updateUserRequest.password(),
                 updateUserRequest.repeatPassword()
         ));
