@@ -1,6 +1,7 @@
 package be.winx.lms_backend.user.api;
 
 import be.winx.lms_backend.common.config.SecurityConfig;
+import be.winx.lms_backend.common.exception.BusinessException;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
@@ -169,5 +172,70 @@ class UserControllerTest {
         verifyNoInteractions(userService);
     }
 
+    @Test
+    void updateCurrentUser_withValidBody_returns200WithUpdatedProfile() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        User updated = new User(keycloakId, "Ada Lovelace", "new@example.com", Role.STUDENT);
+        when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com", "old-pass", "s3cret!", "s3cret!"))
+                .thenReturn(updated);
 
+        mockMvc.perform(put("/users/me")
+                        .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName": "Ada Lovelace", "email": "new@example.com", "currentPassword": "old-pass",
+                                 "password": "s3cret!", "repeatPassword": "s3cret!"}
+                                """))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$.displayName").value("Ada Lovelace"),
+                        jsonPath("$.email").value("new@example.com")
+                );
+    }
+
+    @Test
+    void updateCurrentUser_withInvalidEmailAndBlankName_returns400() throws Exception {
+        mockMvc.perform(put("/users/me")
+                        .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName": " ", "email": "not-an-email"}
+                                """))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        jsonPath("$[?(@.field == 'email')].message").value("email is not valid"),
+                        jsonPath("$[?(@.field == 'displayName')].message").value("display name is required")
+                );
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void updateCurrentUser_whenEmailAlreadyExists_returns409() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        when(userService.updateProfile(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT));
+
+        mockMvc.perform(put("/users/me")
+                        .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName": "Ada", "email": "taken@example.com"}
+                                """))
+                .andExpectAll(
+                        status().isConflict(),
+                        jsonPath("$[0].field").value("email"),
+                        jsonPath("$[0].message").value("email already exists")
+                );
+    }
+
+    @Test
+    void updateCurrentUser_withoutToken_returns401() throws Exception {
+        mockMvc.perform(put("/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(userService);
+    }
 }
