@@ -2,18 +2,17 @@ package be.winx.lms_backend.user.api;
 
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.user.domain.Role;
+import be.winx.lms_backend.user.domain.request.UpdateUserRequest;
 import be.winx.lms_backend.user.service.ProvisionResult;
 import be.winx.lms_backend.user.service.UserService;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.*;
@@ -96,8 +95,8 @@ public class UserController {
     private Role roleOf(Jwt jwt) {
         Map<String, Object> resourceAccess = jwt.getClaimAsMap(RESOURCE_ACCESS_CLAIM);
         if (resourceAccess == null
-        || !(resourceAccess.get(rolesClientId) instanceof Map<?, ?> client)
-        || !(client.get(ROLES_KEY) instanceof Collection<?> roles)) {
+                || !(resourceAccess.get(rolesClientId) instanceof Map<?, ?> client)
+                || !(client.get(ROLES_KEY) instanceof Collection<?> roles)) {
             throw new ForbiddenException("User with keycloakId " + keycloakIdOf(jwt) + " is missing fields in the access token.");
         }
 
@@ -115,5 +114,19 @@ public class UserController {
         log.info("GET /api/users/me called by keycloakId={}", jwt.getSubject());
 
         return userMapper.toDto(userService.getUserByKeycloakId(UUID.fromString(jwt.getSubject())));
+    }
+
+    @PutMapping("/me")
+    public UserDto updateCurrentUser(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateUserRequest updateUserRequest) {
+        log.info("PUT /users/me called by keycloakId={}", jwt.getSubject());
+
+        return userMapper.toDto(userService.updateProfile(
+                keycloakIdOf(jwt),
+                updateUserRequest.displayName(),
+                updateUserRequest.email(),
+                updateUserRequest.currentPassword(),
+                updateUserRequest.password(),
+                updateUserRequest.repeatPassword()
+        ));
     }
 }

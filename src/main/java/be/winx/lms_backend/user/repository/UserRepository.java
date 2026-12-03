@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByKeycloakId(UUID keycloakId);
+
+    boolean existsByEmailAndKeycloakIdNot(String email, UUID keycloakId);
 }
