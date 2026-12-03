@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Happy path for ACC-1: a user who just registered in Keycloak calls POST /users/me
+ * Happy path for ACC-1: a user who just registered in Keycloak calls POST /api/users/me
  * and gets a local profile. Runs the whole application against an in-memory database;
  * only Keycloak is replaced by a fake token.
  */

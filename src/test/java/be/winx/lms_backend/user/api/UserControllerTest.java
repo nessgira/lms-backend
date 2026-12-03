@@ -240,7 +240,7 @@ class UserControllerTest {
         when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com", "old-pass", "s3cret!", "s3cret!"))
                 .thenReturn(updated);
 
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -256,7 +256,7 @@ class UserControllerTest {
 
     @Test
     void updateCurrentUser_withInvalidEmailAndBlankName_returns400() throws Exception {
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -277,7 +277,7 @@ class UserControllerTest {
         when(userService.updateProfile(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT));
 
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -292,7 +292,7 @@ class UserControllerTest {
 
     @Test
     void updateCurrentUser_withoutToken_returns401() throws Exception {
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isUnauthorized());

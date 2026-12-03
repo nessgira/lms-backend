@@ -118,7 +118,7 @@ public class UserController {
 
     @PutMapping("/me")
     public UserDto updateCurrentUser(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateUserRequest updateUserRequest) {
-        log.info("PUT /users/me called by keycloakId={}", jwt.getSubject());
+        log.info("PUT /api/users/me called by keycloakId={}", jwt.getSubject());
 
         return userMapper.toDto(userService.updateProfile(
                 keycloakIdOf(jwt),
