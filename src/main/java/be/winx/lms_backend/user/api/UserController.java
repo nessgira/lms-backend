@@ -25,7 +25,7 @@ public class UserController {
 
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
-    private static final String DISPLAY_NAME_CLAIM = "display_name";
+    private static final String DISPLAY_NAME_CLAIM = "name";
     private static final String NAME_CLAIM = "name";
     private static final String GIVEN_NAME_CLAIM = "given_name";
     private static final String FAMILY_NAME_CLAIM = "family_name";
