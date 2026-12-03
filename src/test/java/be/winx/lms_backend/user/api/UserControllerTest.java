@@ -48,7 +48,8 @@ class UserControllerTest {
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+                        .claim("preferred_username", "ada")
                         .claim("resource_access",
                                 Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
                 .andExpect(status().isOk())
@@ -63,8 +64,9 @@ class UserControllerTest {
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
+                        .claim("preferred_username", "ada")
                         .claim("resource_access",
                                 Map.of(CLIENT_ID, Map.of("roles", List.of("coach")))))))
                 .andExpect(status().isOk());
@@ -78,8 +80,9 @@ class UserControllerTest {
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
+                        .claim("preferred_username", "ada")
                         .claim("resource_access",
                                 Map.of(CLIENT_ID, Map.of("roles", List.of("coach", "student")))))))
                 .andExpect(status().isOk());
@@ -91,7 +94,7 @@ class UserControllerTest {
     void provisionCurrentUser_withoutResourceAccess_returns403() throws Exception {
         UUID keycloakId = UUID.randomUUID();
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString()))))
                 .andExpectAll(
                         status().isForbidden(),
@@ -103,7 +106,7 @@ class UserControllerTest {
     void provisionCurrentUser_withoutValidRoles_returns403() throws Exception {
         UUID keycloakId = UUID.randomUUID();
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claim("resource_access",
                                 Map.of(CLIENT_ID, Map.of("roles", List.of("invalid")))))))
@@ -119,7 +122,8 @@ class UserControllerTest {
         User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
 
-        mockMvc.perform(post("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+                        .claim("preferred_username", "ada")
                         .claim("resource_access",
                                 Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
                 .andExpect(status().isCreated())
@@ -127,8 +131,65 @@ class UserControllerTest {
     }
 
     @Test
+    void provisionCurrentUser_withDisplayNameClaim_usesIt() throws Exception {
+        provisionWithClaims(Map.of("display_name", "Ada", "name", "Ada Lovelace"));
+
+        verify(userService).provisionUser(any(), eq("Ada"), any(), any());
+    }
+
+    @Test
+    void provisionCurrentUser_withoutDisplayNameClaim_fallsBackToName() throws Exception {
+        provisionWithClaims(Map.of("name", "Ada Lovelace", "given_name", "Ada", "family_name", "L."));
+
+        verify(userService).provisionUser(any(), eq("Ada Lovelace"), any(), any());
+    }
+
+    @Test
+    void provisionCurrentUser_withOnlyFirstAndLastName_joinsThem() throws Exception {
+        provisionWithClaims(Map.of("given_name", "Ada", "family_name", "Lovelace", "preferred_username", "ada"));
+
+        verify(userService).provisionUser(any(), eq("Ada Lovelace"), any(), any());
+    }
+
+    @Test
+    void provisionCurrentUser_withOnlyUsername_usesUsername() throws Exception {
+        provisionWithClaims(Map.of("display_name", " ", "preferred_username", "ada"));
+
+        verify(userService).provisionUser(any(), eq("ada"), any(), any());
+    }
+
+    @Test
+    void provisionCurrentUser_withoutAnyName_returns403() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
+                        .subject(keycloakId.toString())
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing a name in the access token.")
+                );
+
+        verifyNoInteractions(userService);
+    }
+
+    private void provisionWithClaims(Map<String, Object> claims) throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
+        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(user, true));
+
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
+                        .subject(keycloakId.toString())
+                        .claims(c -> c.putAll(claims))
+                        .claim("resource_access",
+                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void provisionCurrentUser_withoutToken_returns401() throws Exception {
-        mockMvc.perform(post("/users/me"))
+        mockMvc.perform(post("/api/users/me"))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(userService);
@@ -142,7 +203,7 @@ class UserControllerTest {
         ReflectionTestUtils.setField(existing, "id", id);
         when(userService.getUserByKeycloakId(keycloakId)).thenReturn(existing);
 
-        mockMvc.perform(get("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(get("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
                 .andExpectAll(
                         status().isOk(),
                         content().contentType(MediaType.APPLICATION_JSON),
@@ -158,7 +219,7 @@ class UserControllerTest {
         UUID keycloakId = UUID.randomUUID();
         when(userService.getUserByKeycloakId(keycloakId)).thenThrow(NotFoundException.userNotFound(keycloakId));
 
-        mockMvc.perform(get("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(get("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
                 .andExpect(
                         status().isNotFound()
                 );
@@ -166,7 +227,7 @@ class UserControllerTest {
 
     @Test
     void getCurrentUser_withoutToken_returns401() throws Exception {
-        mockMvc.perform(get("/users/me"))
+        mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(userService);
@@ -179,7 +240,7 @@ class UserControllerTest {
         when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com", "old-pass", "s3cret!", "s3cret!"))
                 .thenReturn(updated);
 
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -195,7 +256,7 @@ class UserControllerTest {
 
     @Test
     void updateCurrentUser_withInvalidEmailAndBlankName_returns400() throws Exception {
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -216,7 +277,7 @@ class UserControllerTest {
         when(userService.updateProfile(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT));
 
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -231,7 +292,7 @@ class UserControllerTest {
 
     @Test
     void updateCurrentUser_withoutToken_returns401() throws Exception {
-        mockMvc.perform(put("/users/me")
+        mockMvc.perform(put("/api/users/me")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isUnauthorized());
