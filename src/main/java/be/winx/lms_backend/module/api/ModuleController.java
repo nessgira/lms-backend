@@ -28,7 +28,7 @@ public class ModuleController {
         this.moduleMapper = moduleMapper;
     }
 
-    @PostMapping(path = "courses/{courseId}/modules")
+    @PostMapping(path = "/courses/{courseId}/modules")
     @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
     public ModuleDto createModule(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateModuleRequest createModuleRequest,
