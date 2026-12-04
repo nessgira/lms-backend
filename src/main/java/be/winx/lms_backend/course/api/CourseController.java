@@ -1,7 +1,7 @@
 package be.winx.lms_backend.course.api;
 
 import be.winx.lms_backend.course.api.dto.CourseDto;
-import be.winx.lms_backend.course.api.dto.CreateCourseRequest;
+import be.winx.lms_backend.course.domain.requests.CreateCourseRequest;
 import be.winx.lms_backend.course.service.CourseService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;

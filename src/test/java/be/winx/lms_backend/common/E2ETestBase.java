@@ -1,5 +1,6 @@
 package be.winx.lms_backend.common;
 
+import be.winx.lms_backend.user.service.KeycloakUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -43,6 +44,9 @@ public abstract class E2ETestBase {
     @SuppressWarnings("SpringTestingOverridenBeanResolveInspection")
     @MockitoBean
     protected JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    protected KeycloakUserService keycloakUserService;
 
     /**
      * Makes the mocked decoder accept a token for the given user with the given Keycloak role,
