@@ -12,8 +12,12 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,7 +39,7 @@ class CourseControllerTest {
 
     @Test
     void createCourse_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/courses")
+        mockMvc.perform(post("/api/courses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
@@ -46,7 +50,7 @@ class CourseControllerTest {
 
     @Test
     void createCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(post("/courses")
+        mockMvc.perform(post("/api/courses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
@@ -57,7 +61,7 @@ class CourseControllerTest {
 
     @Test
     void createCourse_withBlankName_returns400() throws Exception {
-        mockMvc.perform(post("/courses")
+        mockMvc.perform(post("/api/courses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -68,5 +72,36 @@ class CourseControllerTest {
                         jsonPath("$[0].field").value("name"));
 
         verifyNoInteractions(courseService);
+    }
+
+    @Test
+    void createCourse_withNameLongerThan255Characters_returns400() throws Exception {
+        mockMvc.perform(post("/api/courses")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"" + "a".repeat(256) + "\"}"))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        jsonPath("$[0].field").value("name"));
+
+        verifyNoInteractions(courseService);
+    }
+
+    @Test
+    void getCourses_asStudent_returns200() throws Exception {
+        when(courseService.getCourses()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/courses")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getCourses_asCoach_returns200() throws Exception {
+        when(courseService.getCourses()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/courses")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH"))))
+                .andExpect(status().isOk());
     }
 }
