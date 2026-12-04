@@ -37,7 +37,7 @@ public class UserService {
         log.info("provisionUser called for keycloakId={}", keycloakId);
 
         return userRepository.findByKeycloakId(keycloakId)
-                // An existing profile is not overwritten from the token: after PUT /users/me the token
+                // An existing profile is not overwritten from the token: after PUT /api/users/me the token
                 // still carries the old name and email until it is refreshed.
                 .map(existing -> new ProvisionResult(existing, false))
                 .orElseGet(() -> {
