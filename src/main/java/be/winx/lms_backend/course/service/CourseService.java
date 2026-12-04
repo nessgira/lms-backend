@@ -1,7 +1,6 @@
 package be.winx.lms_backend.course.service;
 
 import be.winx.lms_backend.common.exception.NotFoundException;
-import be.winx.lms_backend.course.api.dto.CourseDto;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.repository.CourseRepository;
 import org.slf4j.Logger;
