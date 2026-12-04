@@ -12,6 +12,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.UUID;
+
 @RestController
 @RequestMapping(path = "/api/courses")
 public class CourseController {
@@ -30,7 +33,23 @@ public class CourseController {
     @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
     public CourseDto createCourse(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateCourseRequest createCourse) {
-        log.info("POST /courses called by keycloakId={}", jwt.getSubject());
+        log.info("POST /api/courses called by keycloakId={}", jwt.getSubject());
         return courseMapper.toDto(courseService.createCourse(createCourse.name()));
+    }
+
+    @GetMapping
+    @ResponseStatus(HttpStatus.OK)
+    public List<CourseDto> getCourses(@AuthenticationPrincipal Jwt jwt) {
+        log.info("GET /api/courses called by keycloakId={}", jwt.getSubject());
+        return courseService.getCourses().stream()
+                .map(courseMapper::toDto)
+                .toList();
+    }
+
+    @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public CourseDto getCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        log.info("GET /api/courses/ called by keycloakId={}", jwt.getSubject());
+        return courseMapper.toDto(courseService.getCourse(id));
     }
 }

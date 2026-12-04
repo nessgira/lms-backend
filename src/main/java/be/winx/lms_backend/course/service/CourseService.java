@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -32,8 +33,13 @@ public class CourseService {
     }
 
     public Course getCourse(UUID id) {
-        log.info("getCourse is called for id {}", id);
+        log.info("getCourse called for id {}", id);
         return courseRepository.findById(id)
                 .orElseThrow(() -> NotFoundException.courseNotFound(id));
+    }
+
+    public List<Course> getCourses() {
+        log.info("getCourses called");
+        return courseRepository.findAllByOrderByNameAsc();
     }
 }

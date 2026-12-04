@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,5 +44,30 @@ class CourseCreationE2ETest extends E2ETestBase {
         UUID id = UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
         Course saved = courseRepository.findById(id).orElseThrow();
         assertThat(saved.getName()).isEqualTo("Java Fundamentals");
+    }
+
+    @Test
+    void coach_canCreateCourseAndSeeItInTheList() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/courses")
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Java Fundamentals"}
+                                """))
+                .andExpectAll(
+                        status().isCreated(),
+                        jsonPath("$.id").isNotEmpty(),
+                        jsonPath("$.name").value("Java Fundamentals"))
+                .andReturn();
+
+        UUID id = UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
+        Course saved = courseRepository.findById(id).orElseThrow();
+        assertThat(saved.getName()).isEqualTo("Java Fundamentals");
+
+        mockMvc.perform(get("/api/courses")
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach")))
+                .andExpectAll(
+                        status().isOk(),
+                        jsonPath("$[?(@.id == '%s')].name", id).value("Java Fundamentals"));
     }
 }
