@@ -16,7 +16,7 @@ class HealthControllerTest {
     @Test
     @DisplayName("GET /health returns 200")
     void givenRunningApp_whenGetHealth_thenReturnsOk() throws Exception {
-        mockMvc.perform(get("/health"))
+        mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk());
     }
 }

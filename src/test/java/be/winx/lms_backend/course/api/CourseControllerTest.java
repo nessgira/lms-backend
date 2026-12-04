@@ -35,7 +35,7 @@ class CourseControllerTest {
 
     @Test
     void createCourse_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/courses")
+        mockMvc.perform(post("/api/courses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
@@ -46,7 +46,7 @@ class CourseControllerTest {
 
     @Test
     void createCourse_asAdmin_returns403() throws Exception {
-        mockMvc.perform(post("/courses")
+        mockMvc.perform(post("/api/courses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
@@ -57,7 +57,7 @@ class CourseControllerTest {
 
     @Test
     void createCourse_withBlankName_returns400() throws Exception {
-        mockMvc.perform(post("/courses")
+        mockMvc.perform(post("/api/courses")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

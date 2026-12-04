@@ -28,7 +28,7 @@ class CourseCreationE2ETest extends E2ETestBase {
 
     @Test
     void coach_canCreateCourse() throws Exception {
-        MvcResult result = mockMvc.perform(post("/courses")
+        MvcResult result = mockMvc.perform(post("/api/courses")
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
