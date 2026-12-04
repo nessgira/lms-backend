@@ -13,7 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(path = "/courses")
+@RequestMapping(path = "/api/courses")
 public class CourseController {
 
     private static final Logger log = LoggerFactory.getLogger(CourseController.class);
