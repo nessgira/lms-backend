@@ -107,7 +107,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
         UUID keycloakId = UUID.randomUUID();
         userRepository.save(new User(keycloakId, "Bloom", "bloom@example.com", Role.STUDENT));
 
-        mockMvc.perform(put("/api/users/me")
+        mockMvc.perform(put("/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -116,7 +116,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
                                 """))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+        mockMvc.perform(get("/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
                 .andExpectAll(
                         status().isOk(),
                         jsonPath("$.displayName").value("Bloom of Domino"),
