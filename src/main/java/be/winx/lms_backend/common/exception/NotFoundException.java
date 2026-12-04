@@ -10,4 +10,12 @@ public class NotFoundException extends RuntimeException {
     public static NotFoundException userNotFound(UUID keycloakId) {
         return new NotFoundException("User with keycloakId " + keycloakId + " not found.");
     }
+
+    public static NotFoundException moduleNotFound(UUID moduleId) {
+        return new NotFoundException("Module with Id " + moduleId + " not found.");
+    }
+
+    public static NotFoundException courseNotFound(UUID courseId) {
+        return new NotFoundException("Course with Id " + courseId + " not found");
+    }
 }

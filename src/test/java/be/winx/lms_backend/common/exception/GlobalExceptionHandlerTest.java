@@ -8,9 +8,11 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -44,6 +46,17 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("NotFoundException returns 404 with its message")
+    void givenNotFoundException_whenHandled_thenReturns404WithMessage() {
+        NotFoundException ex = NotFoundException.courseNotFound(UUID.randomUUID());
+
+        ResponseEntity<ErrorResponse> response = handler.handleNotFound(ex);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals(new ErrorResponse(null, ex.getMessage()), response.getBody());
+    }
+
+    @Test
     @DisplayName("Validation errors return 400 with one error per field")
     void givenInvalidField_whenHandled_thenReturns400WithFieldErrors() {
         BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "request");
@@ -55,6 +68,18 @@ class GlobalExceptionHandlerTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals(List.of(new ErrorResponse("email", "must be a well-formed email address")), response.getBody());
+    }
+
+    @Test
+    @DisplayName("Path or query parameter of the wrong type returns 400 with the parameter name")
+    void givenTypeMismatch_whenHandled_thenReturns400WithParameterName() {
+        MethodArgumentTypeMismatchException ex = mock(MethodArgumentTypeMismatchException.class);
+        when(ex.getName()).thenReturn("courseId");
+
+        ResponseEntity<List<ErrorResponse>> response = handler.handleTypeMismatch(ex);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse("courseId", "Invalid value for parameter courseId")), response.getBody());
     }
 
     @Test
