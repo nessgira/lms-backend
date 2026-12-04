@@ -6,12 +6,6 @@ import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 import java.util.Map;
@@ -21,9 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * Happy path for ACC-1: a user who just registered in Keycloak calls POST /users/me
@@ -42,7 +34,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
         mockMvc.perform(post("/users/me")
                         .with(jwt().jwt(token -> token
                                 .subject(keycloakId.toString())
-                                .claim("display_name", "Ada")
+                                .claim("name", "Ada")
                                 .claim("resource_access",
                                         Map.of(CLIENT_ID, Map.of("roles", List.of("student"))))
                                 .claim("email", "ada@example.com"))))
@@ -69,7 +61,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
         mockMvc.perform(get("/users/me")
                         .with(jwt().jwt(token -> token
                                 .subject(keycloakId.toString())
-                                .claim("display_name", "existing")
+                                .claim("name", "existing")
                                 .claim("email", "existing@example.com"))))
                 .andExpectAll(status().isOk(),
                         jsonPath("$.id").value(saved.getId().toString()),
