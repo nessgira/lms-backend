@@ -38,6 +38,13 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(null, ex.getMessage()));
     }
 
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(null, ex.getMessage()));
+    }
+
+    //AI generated basic handling of common exceptions
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         log.warn("Access denied: {}", ex.getMessage());
@@ -45,7 +52,6 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(null, "You do not have permission to perform this action"));
     }
 
-    //AI generated basic handeling of common exceptions
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<List<ErrorResponse>> handleValidation(MethodArgumentNotValidException ex) {
         List<ErrorResponse> errors = ex.getBindingResult().getFieldErrors().stream()
