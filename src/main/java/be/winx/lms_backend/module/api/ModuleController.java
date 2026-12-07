@@ -13,10 +13,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
+/**
+ * Modules as standalone items: the coach's module library.
+ * Linking modules to courses is done in {@link CourseModuleController}.
+ */
 @RestController
-@RequestMapping(path = "/api/courses/{courseId}/modules")
+@RequestMapping(path = "/api/modules")
 public class ModuleController {
 
     private static final Logger log = LoggerFactory.getLogger(ModuleController.class);
@@ -32,19 +35,17 @@ public class ModuleController {
     @PostMapping
     @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
-    public ModuleDto createModule(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateModuleRequest createModuleRequest,
-                                  @PathVariable UUID courseId) {
-        log.info("POST /api/courses/{}/modules called by keycloakId={}", courseId, jwt.getSubject());
-        return moduleMapper.toDto(moduleService.createModule(createModuleRequest, courseId));
+    public ModuleDto createModule(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateModuleRequest request) {
+        log.info("POST /api/modules called by keycloakId={}", jwt.getSubject());
+        return moduleMapper.toDto(moduleService.createModule(request.name(), request.courseId()));
     }
 
     @GetMapping
-    public List<ModuleDto> getModulesForCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID courseId) {
-        log.info("GET /api/courses/{}/modules called by keycloakId={}", courseId, jwt.getSubject());
-        return moduleService.getModulesForCourse(courseId).stream()
+    @PreAuthorize("hasRole('COACH')")
+    public List<ModuleDto> getAllModules(@AuthenticationPrincipal Jwt jwt) {
+        log.info("GET /api/modules called by keycloakId={}", jwt.getSubject());
+        return moduleService.getAllModules().stream()
                 .map(moduleMapper::toDto)
                 .toList();
     }
-
-
 }

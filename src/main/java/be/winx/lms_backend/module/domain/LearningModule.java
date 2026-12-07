@@ -1,14 +1,18 @@
 package be.winx.lms_backend.module.domain;
 
-import be.winx.lms_backend.course.domain.Course;
 import jakarta.persistence.*;
 
 import java.util.UUID;
 
+/**
+ * A block of course content, e.g. "Java Fundamentals".
+ * <p>
+ * A module exists on its own: it can be linked to zero, one or several courses
+ * through {@link CourseModule} (see docs/domain-rules.md §3).
+ */
 @Entity
 @Table(name = "modules")
-public class CourseModule {
-
+public class LearningModule {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -17,11 +21,11 @@ public class CourseModule {
     @Column(nullable = false)
     private String name;
 
-    @JoinColumn(name = "course_id", nullable = false)
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Course course;
+    protected LearningModule() {
+    }
 
-    protected CourseModule() {
+    public LearningModule(String name) {
+        this.name = name;
     }
 
     public UUID getId() {
@@ -30,14 +34,5 @@ public class CourseModule {
 
     public String getName() {
         return name;
-    }
-
-    public Course getCourse() {
-        return course;
-    }
-
-    public CourseModule(String name, Course course) {
-        this.name = name;
-        this.course = course;
     }
 }
