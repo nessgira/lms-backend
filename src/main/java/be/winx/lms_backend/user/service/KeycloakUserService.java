@@ -4,7 +4,6 @@ import be.winx.lms_backend.common.exception.BusinessException;
 import jakarta.ws.rs.WebApplicationException;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.UserResource;
-import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,14 +17,11 @@ public class KeycloakUserService {
 
     private static final Logger log = LoggerFactory.getLogger(KeycloakUserService.class);
 
-    // Same name as the "display_name" claim in the access token.
     static final String DISPLAY_NAME_ATTRIBUTE = "display_name";
     private final RealmResource realm;
-    private final KeycloakPasswordVerifier passwordVerifier;
 
-    public KeycloakUserService(RealmResource realm, KeycloakPasswordVerifier passwordVerifier) {
+    public KeycloakUserService(RealmResource realm) {
         this.realm = realm;
-        this.passwordVerifier = passwordVerifier;
     }
 
     /**
@@ -71,33 +67,6 @@ public class KeycloakUserService {
 
         userResource.update(user);
         log.info("Profile restored in Keycloak for keycloakId={}", keycloakId);
-    }
-
-    /**
-     * Throws when the given password is not the user's current password.
-     */
-    public void verifyCurrentPassword(UUID keycloakId, String currentPassword) {
-        String username = userResource(keycloakId).toRepresentation().getUsername();
-        if (!passwordVerifier.matches(username, currentPassword)) {
-            throw new BusinessException("currentPassword", "current password is incorrect", HttpStatus.BAD_REQUEST);
-        }
-    }
-
-    public void updatePassword(UUID keycloakId, String newPassword) {
-        CredentialRepresentation credential = new CredentialRepresentation();
-        credential.setType(CredentialRepresentation.PASSWORD);
-        credential.setValue(newPassword);
-        credential.setTemporary(false);
-
-        try {
-            userResource(keycloakId).resetPassword(credential);
-            log.info("Password reset in Keycloak for keycloakId={}", keycloakId);
-        } catch (WebApplicationException e) {
-            if (e.getResponse().getStatus() == HttpStatus.BAD_REQUEST.value()) {
-                throw new BusinessException("password", "password does not meet the requirements", HttpStatus.BAD_REQUEST);
-            }
-            throw e;
-        }
     }
 
     private void update(UserResource userResource, UserRepresentation user) {
