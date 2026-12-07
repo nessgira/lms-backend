@@ -38,8 +38,8 @@ class UserProvisioningE2ETest extends E2ETestBase {
                         .with(jwt().jwt(token -> token
                                 .subject(keycloakId.toString())
                                 .claim("display_name", "Ada")
-                                .claim("resource_access",
-                                        Map.of(CLIENT_ID, Map.of("roles", List.of("student"))))
+                                .claim("realm_access",
+                                        Map.of("roles", List.of("student")))
                                 .claim("email", "ada@example.com"))))
                 .andExpectAll(
                         status().isCreated(),
@@ -70,8 +70,8 @@ class UserProvisioningE2ETest extends E2ETestBase {
                                 .claim("family_name", "Hopper")
                                 .claim("preferred_username", email)
                                 .claim("email", email)
-                                .claim("resource_access",
-                                        Map.of(CLIENT_ID, Map.of("roles", List.of("STUDENT")))))))
+                                .claim("realm_access",
+                                        Map.of("roles", List.of("STUDENT"))))))
                 .andExpectAll(
                         status().isCreated(),
                         jsonPath("$.displayName").value("Grace Hopper"),
