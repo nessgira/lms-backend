@@ -57,34 +57,6 @@ class UserProvisioningE2ETest extends E2ETestBase {
     }
 
     @Test
-    void userRegisteredThroughKeycloakPage_withoutDisplayNameClaim_getsProfileWithFullName() throws Exception {
-        UUID keycloakId = UUID.randomUUID();
-        String email = "grace-" + keycloakId + "@example.com";
-
-        // Shape of a token right after the Keycloak registration page: no display_name claim
-        mockMvc.perform(post("/api/users/me")
-                        .with(jwt().jwt(token -> token
-                                .subject(keycloakId.toString())
-                                .claim("name", "Grace Hopper")
-                                .claim("given_name", "Grace")
-                                .claim("family_name", "Hopper")
-                                .claim("preferred_username", email)
-                                .claim("email", email)
-                                .claim("realm_access",
-                                        Map.of("roles", List.of("STUDENT"))))))
-                .andExpectAll(
-                        status().isCreated(),
-                        jsonPath("$.displayName").value("Grace Hopper"),
-                        jsonPath("$.role").value("STUDENT")
-                );
-
-        User saved = userRepository.findByKeycloakId(keycloakId).orElseThrow();
-        assertThat(saved.getDisplayName()).isEqualTo("Grace Hopper");
-        assertThat(saved.getEmail()).isEqualTo(email);
-        assertThat(saved.getRole()).isEqualTo(Role.STUDENT);
-    }
-
-    @Test
     void loggedInUser_getsLocalStudentProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User saved = userRepository.save(new User(keycloakId, "existing", "existing@example.com", Role.STUDENT));
@@ -111,8 +83,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName": "Bloom of Domino", "email": "bloom@alfea.com",
-                                "currentPassword": "MYSTICWRAP!", "password": "Winx4ever!", "repeatPassword": "Winx4ever!"}
+                                {"displayName": "Bloom of Domino", "email": "bloom@alfea.com"}
                                 """))
                 .andExpect(status().isOk());
 
@@ -123,6 +94,5 @@ class UserProvisioningE2ETest extends E2ETestBase {
                         jsonPath("$.email").value("bloom@alfea.com")
                 );
         verify(keycloakUserService).updateProfile(keycloakId, "Bloom of Domino", "bloom@alfea.com");
-        verify(keycloakUserService).updatePassword(keycloakId, "Winx4ever!");
     }
 }

@@ -11,7 +11,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.UserResource;
 import org.keycloak.admin.client.resource.UsersResource;
-import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -125,7 +124,6 @@ class KeycloakUserServiceTest {
         verify(userResource).update(captor.capture());
         assertThat(captor.getValue().getAttributes()).doesNotContainKey("display_name");
     }
-
 
     @Test
     void updateProfile_whenKeycloakAnswers409_throwsEmailAlreadyExists() {

@@ -95,118 +95,46 @@ class UserServiceTest {
                 .hasMessage("User with keycloakId " + keycloakId + " not found.");
     }
 
-    private static final String CURRENT = "current-pass";
-
     private User existingUser(UUID keycloakId) {
         User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
-        when(userRepository.saveAndFlush(user)).thenReturn(user);
         return user;
     }
 
     @Test
-    void updateProfile_newDisplayName_updatesKeycloakThenDatabase_withoutPasswordCheck() {
+    void updateProfile_newDisplayNameAndEmail_trimsAndNormalizes_updatesKeycloakThenDatabase() {
         UUID keycloakId = UUID.randomUUID();
         User user = existingUser(keycloakId);
+        when(userRepository.saveAndFlush(user)).thenReturn(user);
 
-        User result = userService.updateProfile(keycloakId, " Ada Lovelace ", "ada@example.com", null, "", "");
+        User result = userService.updateProfile(keycloakId, " Ada Lovelace ", " New@Example.com ");
 
-        verify(keycloakUserService).updateProfile(keycloakId, "Ada Lovelace", "ada@example.com");
-        verify(keycloakUserService, never()).verifyCurrentPassword(any(), any());
-        verify(keycloakUserService, never()).updatePassword(any(), any());
+        InOrder inOrder = inOrder(keycloakUserService, userRepository);
+        inOrder.verify(keycloakUserService).updateProfile(keycloakId, "Ada Lovelace", "new@example.com");
+        inOrder.verify(userRepository).saveAndFlush(user);
         assertThat(result.getDisplayName()).isEqualTo("Ada Lovelace");
-        verify(userRepository).saveAndFlush(user);
+        assertThat(result.getEmail()).isEqualTo("new@example.com");
     }
 
     @Test
     void updateProfile_nothingChanged_doesNotCallKeycloak() {
         UUID keycloakId = UUID.randomUUID();
         User user = existingUser(keycloakId);
+        when(userRepository.saveAndFlush(user)).thenReturn(user);
 
-        userService.updateProfile(keycloakId, "Ada", "ada@example.com", null, null, null);
+        userService.updateProfile(keycloakId, "Ada", "ada@example.com");
 
         verifyNoInteractions(keycloakUserService);
         verify(userRepository).saveAndFlush(user);
     }
 
     @Test
-    void updateProfile_newEmail_checksCurrentPasswordThenUpdatesKeycloakAndDatabase() {
-        UUID keycloakId = UUID.randomUUID();
-        existingUser(keycloakId);
-
-        User result = userService.updateProfile(keycloakId, "Ada", " New@Example.com ", CURRENT, null, null);
-
-        InOrder inOrder = inOrder(keycloakUserService);
-        inOrder.verify(keycloakUserService).verifyCurrentPassword(keycloakId, CURRENT);
-        inOrder.verify(keycloakUserService).updateProfile(keycloakId, "Ada", "new@example.com");
-        verify(keycloakUserService, never()).updatePassword(any(), any());
-        assertThat(result.getEmail()).isEqualTo("new@example.com");
-    }
-
-    @Test
-    void updateProfile_matchingPasswords_checksCurrentPasswordThenResetsPassword() {
-        UUID keycloakId = UUID.randomUUID();
-        existingUser(keycloakId);
-
-        userService.updateProfile(keycloakId, "Ada", "ada@example.com", CURRENT, "s3cret!", "s3cret!");
-
-        InOrder inOrder = inOrder(keycloakUserService);
-        inOrder.verify(keycloakUserService).verifyCurrentPassword(keycloakId, CURRENT);
-        inOrder.verify(keycloakUserService).updatePassword(keycloakId, "s3cret!");
-        verify(keycloakUserService, never()).updateProfile(any(), any(), any());
-    }
-
-    @Test
-    void updateProfile_passwordChangeWithoutCurrentPassword_throwsAndChangesNothing() {
-        UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
-
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "ada@example.com", " ", "s3cret!", "s3cret!"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("current password is required")
-                .extracting("status").isEqualTo(HttpStatus.BAD_REQUEST);
-
-        verifyNoInteractions(keycloakUserService);
-        verify(userRepository, never()).saveAndFlush(any());
-    }
-
-    @Test
-    void updateProfile_wrongCurrentPassword_throwsAndChangesNothing() {
-        UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
-        doThrow(new BusinessException("currentPassword", "current password is incorrect", HttpStatus.BAD_REQUEST))
-                .when(keycloakUserService).verifyCurrentPassword(keycloakId, "wrong");
-
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com", "wrong", null, null))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("current password is incorrect");
-
-        verify(keycloakUserService, never()).updateProfile(any(), any(), any());
-        verify(userRepository, never()).saveAndFlush(any());
-    }
-
-    @Test
-    void updateProfile_passwordsDoNotMatch_throwsAndChangesNothing() {
-        UUID keycloakId = UUID.randomUUID();
-
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com", CURRENT, "one", "two"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("passwords do not match")
-                .extracting("status").isEqualTo(HttpStatus.BAD_REQUEST);
-
-        verifyNoInteractions(keycloakUserService, userRepository);
-    }
-
-    @Test
     void updateProfile_emailTakenInDatabase_throwsConflictBeforeCallingKeycloak() {
         UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
+        existingUser(keycloakId);
         when(userRepository.existsByEmailAndKeycloakIdNot("taken@example.com", keycloakId)).thenReturn(true);
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "taken@example.com", CURRENT, null, null))
+        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "taken@example.com"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("email already exists")
                 .extracting("status").isEqualTo(HttpStatus.CONFLICT);
@@ -218,12 +146,11 @@ class UserServiceTest {
     @Test
     void updateProfile_emailAlreadyExistsInKeycloak_doesNotTouchDatabase() {
         UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
+        User user = existingUser(keycloakId);
         doThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT))
                 .when(keycloakUserService).updateProfile(keycloakId, "Other", "taken@example.com");
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Other", "taken@example.com", CURRENT, null, null))
+        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Other", "taken@example.com"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("email already exists");
 
@@ -233,46 +160,9 @@ class UserServiceTest {
     }
 
     @Test
-    void updateProfile_passwordRejectedAfterProfileUpdate_restoresKeycloakProfile() {
-        UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
-        ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
-        when(keycloakUserService.updateProfile(keycloakId, "Bloom", "bloom@alfea.com")).thenReturn(previous);
-        doThrow(new BusinessException("password", "password does not meet the requirements", HttpStatus.BAD_REQUEST))
-                .when(keycloakUserService).updatePassword(keycloakId, "123");
-
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Bloom", "bloom@alfea.com", CURRENT, "123", "123"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("password does not meet the requirements");
-
-        verify(keycloakUserService).restoreProfile(keycloakId, previous);
-        assertThat(user.getEmail()).isEqualTo("ada@example.com");
-        verify(userRepository, never()).saveAndFlush(any());
-    }
-
-    @Test
-    void updateProfile_restoreFails_keepsOriginalErrorWithRestoreFailureSuppressed() {
-        UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
-        ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
-        when(keycloakUserService.updateProfile(keycloakId, "Ada", "new@example.com")).thenReturn(previous);
-        BusinessException rejected = new BusinessException("password", "password does not meet the requirements", HttpStatus.BAD_REQUEST);
-        doThrow(rejected).when(keycloakUserService).updatePassword(keycloakId, "123");
-        IllegalStateException restoreFailure = new IllegalStateException("Keycloak down");
-        doThrow(restoreFailure).when(keycloakUserService).restoreProfile(keycloakId, previous);
-
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com"))
-                .isSameAs(rejected)
-                .hasSuppressedException(restoreFailure);
-    }
-
-    @Test
     void updateProfile_emailConflictInDatabaseAfterKeycloakUpdate_restoresKeycloakAndThrowsConflict() {
         UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
+        User user = existingUser(keycloakId);
         ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
         when(keycloakUserService.updateProfile(keycloakId, "Ada", "new@example.com")).thenReturn(previous);
         when(userRepository.saveAndFlush(user)).thenThrow(new DataIntegrityViolationException("duplicate email"));
@@ -288,8 +178,7 @@ class UserServiceTest {
     @Test
     void updateProfile_databaseUnavailableAfterKeycloakUpdate_restoresKeycloakAndRethrows() {
         UUID keycloakId = UUID.randomUUID();
-        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
-        when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.of(user));
+        User user = existingUser(keycloakId);
         ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
         when(keycloakUserService.updateProfile(keycloakId, "Bloom", "ada@example.com")).thenReturn(previous);
         when(userRepository.saveAndFlush(user)).thenThrow(new QueryTimeoutException("db down"));
@@ -298,6 +187,22 @@ class UserServiceTest {
                 .isInstanceOf(QueryTimeoutException.class);
 
         verify(keycloakUserService).restoreProfile(keycloakId, previous);
+    }
+
+    @Test
+    void updateProfile_restoreFails_keepsOriginalErrorWithRestoreFailureSuppressed() {
+        UUID keycloakId = UUID.randomUUID();
+        User user = existingUser(keycloakId);
+        ProfileSnapshot previous = new ProfileSnapshot("Ada", "ada@example.com", true);
+        when(keycloakUserService.updateProfile(keycloakId, "Bloom", "ada@example.com")).thenReturn(previous);
+        QueryTimeoutException dbFailure = new QueryTimeoutException("db down");
+        when(userRepository.saveAndFlush(user)).thenThrow(dbFailure);
+        IllegalStateException restoreFailure = new IllegalStateException("Keycloak down");
+        doThrow(restoreFailure).when(keycloakUserService).restoreProfile(keycloakId, previous);
+
+        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Bloom", "ada@example.com"))
+                .isSameAs(dbFailure)
+                .hasSuppressedException(restoreFailure);
     }
 
     @Test

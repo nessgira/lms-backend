@@ -4,7 +4,6 @@ import be.winx.lms_backend.common.exception.BusinessException;
 import jakarta.ws.rs.WebApplicationException;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.UserResource;
-import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,7 +68,6 @@ public class KeycloakUserService {
         userResource.update(user);
         log.info("Profile restored in Keycloak for keycloakId={}", keycloakId);
     }
-
 
     private void update(UserResource userResource, UserRepresentation user) {
         try {

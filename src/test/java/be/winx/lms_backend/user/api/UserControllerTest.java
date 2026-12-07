@@ -43,7 +43,7 @@ class UserControllerTest {
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
-                        .claim("preferred_username", "ada")
+                        .claim("display_name", "Ada")
                 .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"));
@@ -59,7 +59,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                        .claim("preferred_username", "ada")
+                        .claim("display_name", "Ada")
                 .claim("realm_access", Map.of("roles", List.of("coach"))))))
                 .andExpect(status().isOk());
 
@@ -74,7 +74,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                        .claim("preferred_username", "ada")
+                        .claim("display_name", "Ada")
                 .claim("realm_access", Map.of("roles", List.of("coach", "student"))))))
                 .andExpect(status().isOk());
 
@@ -113,7 +113,7 @@ class UserControllerTest {
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
-                        .claim("preferred_username", "ada")
+                        .claim("display_name", "Ada")
                 .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
@@ -203,15 +203,13 @@ class UserControllerTest {
     void updateCurrentUser_withValidBody_returns200WithUpdatedProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         User updated = new User(keycloakId, "Ada Lovelace", "new@example.com", Role.STUDENT);
-        when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com", "old-pass", "s3cret!", "s3cret!"))
-                .thenReturn(updated);
+        when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com")).thenReturn(updated);
 
         mockMvc.perform(put("/api/users/me")
                         .with(jwt().jwt(token -> token.subject(keycloakId.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"displayName": "Ada Lovelace", "email": "new@example.com", "currentPassword": "old-pass",
-                                 "password": "s3cret!", "repeatPassword": "s3cret!"}
+                                {"displayName": "Ada Lovelace", "email": "new@example.com"}
                                 """))
                 .andExpectAll(
                         status().isOk(),
@@ -240,7 +238,7 @@ class UserControllerTest {
     @Test
     void updateCurrentUser_whenEmailAlreadyExists_returns409() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        when(userService.updateProfile(any(), any(), any(), any(), any(), any()))
+        when(userService.updateProfile(any(), any(), any()))
                 .thenThrow(new BusinessException("email", "email already exists", HttpStatus.CONFLICT));
 
         mockMvc.perform(put("/api/users/me")
