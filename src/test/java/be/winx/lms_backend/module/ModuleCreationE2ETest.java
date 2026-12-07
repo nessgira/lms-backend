@@ -34,7 +34,7 @@ class ModuleCreationE2ETest extends E2ETestBase {
     void coach_canCreateModuleInCourse() throws Exception {
         Course course = courseRepository.save(new Course("Java"));
 
-        MvcResult result = mockMvc.perform(post("/courses/{courseId}/modules", course.getId())
+        MvcResult result = mockMvc.perform(post("/api/courses/{courseId}/modules", course.getId())
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

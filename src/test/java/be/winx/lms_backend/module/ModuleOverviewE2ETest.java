@@ -32,7 +32,7 @@ class ModuleOverviewE2ETest extends E2ETestBase {
         CourseModule spring = moduleRepository.save(new CourseModule("Spring Boot", course));
         CourseModule fundamentals = moduleRepository.save(new CourseModule("Java Fundamentals", course));
 
-        mockMvc.perform(get("/courses/{courseId}/modules", course.getId())
+        mockMvc.perform(get("/api/courses/{courseId}/modules", course.getId())
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "student")))
                 .andExpectAll(
                         status().isOk(),

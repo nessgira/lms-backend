@@ -38,7 +38,7 @@ class ModuleControllerTest {
 
     @Test
     void createModule_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/courses/{courseId}/modules", UUID.randomUUID())
+        mockMvc.perform(post("/api/courses/{courseId}/modules", UUID.randomUUID())
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
@@ -49,7 +49,7 @@ class ModuleControllerTest {
 
     @Test
     void createModule_withBlankName_returns400() throws Exception {
-        mockMvc.perform(post("/courses/{courseId}/modules", UUID.randomUUID())
+        mockMvc.perform(post("/api/courses/{courseId}/modules", UUID.randomUUID())
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -64,7 +64,7 @@ class ModuleControllerTest {
 
     @Test
     void getModulesForCourse_withoutToken_returns401() throws Exception {
-        mockMvc.perform(get("/courses/{courseId}/modules", UUID.randomUUID()))
+        mockMvc.perform(get("/api/courses/{courseId}/modules", UUID.randomUUID()))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(moduleService);
