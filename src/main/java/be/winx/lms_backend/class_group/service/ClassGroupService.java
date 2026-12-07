@@ -3,6 +3,7 @@ package be.winx.lms_backend.class_group.service;
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.domain.request.CreateClassGroupRequest;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
+import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.user.domain.Role;
@@ -36,7 +37,13 @@ public class ClassGroupService {
         User coach = userRepository.findByKeycloakId(userKeycloakId)
                 .orElseThrow(() -> NotFoundException.userNotFound(userKeycloakId));
 
-        if (!coach.hasRole(Role.COACH)) throw new ForbiddenException("User with keycloakId=" + userKeycloakId + " is not allowed to create a class group.");
+        if (!coach.hasRole(Role.COACH)) {
+            throw new ForbiddenException("User with keycloakId=" + userKeycloakId + " is not allowed to create a class group.");
+        }
+
+        if (classGroupRepository.existsByName(createClassGroupRequest.name())) {
+            throw new ConflictException("A class-group with name " + createClassGroupRequest.name() + " already exists.");
+        }
 
         ClassGroup createdClassGroup = classGroupRepository.save(new ClassGroup(createClassGroupRequest.name(), coach));
 
