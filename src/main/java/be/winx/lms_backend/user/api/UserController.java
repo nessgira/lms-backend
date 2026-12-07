@@ -101,10 +101,7 @@ public class UserController {
         return userMapper.toDto(userService.updateProfile(
                 keycloakIdOf(jwt),
                 updateUserRequest.displayName(),
-                updateUserRequest.email(),
-                updateUserRequest.currentPassword(),
-                updateUserRequest.password(),
-                updateUserRequest.repeatPassword()
+                updateUserRequest.email()
         ));
     }
 }

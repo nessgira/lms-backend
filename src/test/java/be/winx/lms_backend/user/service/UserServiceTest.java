@@ -263,7 +263,7 @@ class UserServiceTest {
         IllegalStateException restoreFailure = new IllegalStateException("Keycloak down");
         doThrow(restoreFailure).when(keycloakUserService).restoreProfile(keycloakId, previous);
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com", CURRENT, "123", "123"))
+        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com"))
                 .isSameAs(rejected)
                 .hasSuppressedException(restoreFailure);
     }
@@ -277,7 +277,7 @@ class UserServiceTest {
         when(keycloakUserService.updateProfile(keycloakId, "Ada", "new@example.com")).thenReturn(previous);
         when(userRepository.saveAndFlush(user)).thenThrow(new DataIntegrityViolationException("duplicate email"));
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com", CURRENT, null, null))
+        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "new@example.com"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("email already exists")
                 .extracting("status").isEqualTo(HttpStatus.CONFLICT);
@@ -294,7 +294,7 @@ class UserServiceTest {
         when(keycloakUserService.updateProfile(keycloakId, "Bloom", "ada@example.com")).thenReturn(previous);
         when(userRepository.saveAndFlush(user)).thenThrow(new QueryTimeoutException("db down"));
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Bloom", "ada@example.com", null, null, null))
+        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Bloom", "ada@example.com"))
                 .isInstanceOf(QueryTimeoutException.class);
 
         verify(keycloakUserService).restoreProfile(keycloakId, previous);
@@ -305,7 +305,7 @@ class UserServiceTest {
         UUID keycloakId = UUID.randomUUID();
         when(userRepository.findByKeycloakId(keycloakId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "ada@example.com", CURRENT, null, null))
+        assertThatThrownBy(() -> userService.updateProfile(keycloakId, "Ada", "ada@example.com"))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(keycloakUserService);

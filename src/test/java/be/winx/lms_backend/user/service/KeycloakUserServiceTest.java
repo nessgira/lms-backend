@@ -39,8 +39,6 @@ class KeycloakUserServiceTest {
     private UsersResource users;
     @Mock
     private UserResource userResource;
-    @Mock
-    private KeycloakPasswordVerifier passwordVerifier;
 
     @InjectMocks
     private KeycloakUserService keycloakUserService;
@@ -128,30 +126,6 @@ class KeycloakUserServiceTest {
         assertThat(captor.getValue().getAttributes()).doesNotContainKey("display_name");
     }
 
-    @Test
-    void verifyCurrentPassword_whenPasswordMatches_doesNotThrow() {
-        UserRepresentation user = new UserRepresentation();
-        user.setUsername("ada");
-        when(userResource.toRepresentation()).thenReturn(user);
-        when(passwordVerifier.matches("ada", "current")).thenReturn(true);
-
-        keycloakUserService.verifyCurrentPassword(keycloakId, "current");
-
-        verify(passwordVerifier).matches("ada", "current");
-    }
-
-    @Test
-    void verifyCurrentPassword_whenPasswordIsWrong_throwsBadRequest() {
-        UserRepresentation user = new UserRepresentation();
-        user.setUsername("ada");
-        when(userResource.toRepresentation()).thenReturn(user);
-        when(passwordVerifier.matches("ada", "wrong")).thenReturn(false);
-
-        assertThatThrownBy(() -> keycloakUserService.verifyCurrentPassword(keycloakId, "wrong"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("current password is incorrect")
-                .extracting("status").isEqualTo(HttpStatus.BAD_REQUEST);
-    }
 
     @Test
     void updateProfile_whenKeycloakAnswers409_throwsEmailAlreadyExists() {
@@ -170,35 +144,6 @@ class KeycloakUserServiceTest {
         doThrow(new InternalServerErrorException()).when(userResource).update(any());
 
         assertThatThrownBy(() -> keycloakUserService.updateProfile(keycloakId, "Ada", "new@example.com"))
-                .isInstanceOf(InternalServerErrorException.class);
-    }
-
-    @Test
-    void updatePassword_resetsNonTemporaryPassword() {
-        keycloakUserService.updatePassword(keycloakId, "s3cret!");
-
-        ArgumentCaptor<CredentialRepresentation> captor = ArgumentCaptor.forClass(CredentialRepresentation.class);
-        verify(userResource).resetPassword(captor.capture());
-        assertThat(captor.getValue().getType()).isEqualTo(CredentialRepresentation.PASSWORD);
-        assertThat(captor.getValue().getValue()).isEqualTo("s3cret!");
-        assertThat(captor.getValue().isTemporary()).isFalse();
-    }
-
-    @Test
-    void updatePassword_whenPolicyRejectsPassword_throwsBadRequest() {
-        doThrow(new ClientErrorException(Response.Status.BAD_REQUEST)).when(userResource).resetPassword(any());
-
-        assertThatThrownBy(() -> keycloakUserService.updatePassword(keycloakId, "123"))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("password does not meet the requirements")
-                .extracting("status").isEqualTo(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
-    void updatePassword_whenKeycloakFailsOtherwise_rethrows() {
-        doThrow(new InternalServerErrorException()).when(userResource).resetPassword(any());
-
-        assertThatThrownBy(() -> keycloakUserService.updatePassword(keycloakId, "s3cret!"))
                 .isInstanceOf(InternalServerErrorException.class);
     }
 }

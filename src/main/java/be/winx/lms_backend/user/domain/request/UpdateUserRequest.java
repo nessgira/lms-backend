@@ -11,10 +11,5 @@ public record UpdateUserRequest(
 
         @NotBlank(message = "email is required")
         @Email(message = "email is not valid")
-        String email,
-
-        // Required when the email or password changes.
-        String currentPassword,
-        String password,
-        String repeatPassword
+        String email
 ) {}
