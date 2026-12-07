@@ -15,8 +15,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @RestController
 @RequestMapping("/api/users")
@@ -25,10 +23,6 @@ public class UserController {
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
     private static final String DISPLAY_NAME_CLAIM = "display_name";
-    private static final String NAME_CLAIM = "name";
-    private static final String GIVEN_NAME_CLAIM = "given_name";
-    private static final String FAMILY_NAME_CLAIM = "family_name";
-    private static final String USERNAME_CLAIM = "preferred_username";
     private static final String EMAIL_CLAIM = "email";
     private static final String REALM_ACCESS_CLAIM = "realm_access";
     private static final String ROLES_KEY = "roles";
@@ -64,25 +58,13 @@ public class UserController {
         return ResponseEntity.ok(body);
     }
 
-    /**
-     * Users who registered through the Keycloak registration page have no {@code display_name} claim,
-     * only first and last name: fall back to {@code name}, then first + last name, then the username.
-     */
-    private static String displayNameOf(Jwt jwt) {
-        String fullName = Stream.of(jwt.getClaimAsString(GIVEN_NAME_CLAIM), jwt.getClaimAsString(FAMILY_NAME_CLAIM))
-                .filter(UserController::hasText)
-                .map(String::trim)
-                .collect(Collectors.joining(" "));
 
-        return Stream.of(
-                        jwt.getClaimAsString(DISPLAY_NAME_CLAIM),
-                        jwt.getClaimAsString(NAME_CLAIM),
-                        fullName,
-                        jwt.getClaimAsString(USERNAME_CLAIM))
-                .filter(UserController::hasText)
-                .map(String::trim)
-                .findFirst()
-                .orElseThrow(() -> new ForbiddenException("User with keycloakId " + keycloakIdOf(jwt) + " is missing a name in the access token."));
+    private static String displayNameOf(Jwt jwt) {
+        String displayName = jwt.getClaimAsString(DISPLAY_NAME_CLAIM);
+        if (!hasText(displayName)) {
+            throw new ForbiddenException("User with keycloakId " + keycloakIdOf(jwt) + " is missing a display name in the access token.");
+        }
+        return displayName.trim();
     }
 
     private static boolean hasText(String value) {

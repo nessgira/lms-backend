@@ -127,27 +127,6 @@ class UserControllerTest {
     }
 
     @Test
-    void provisionCurrentUser_withoutDisplayNameClaim_fallsBackToName() throws Exception {
-        provisionWithClaims(Map.of("name", "Ada Lovelace", "given_name", "Ada", "family_name", "L."));
-
-        verify(userService).provisionUser(any(), eq("Ada Lovelace"), any(), any());
-    }
-
-    @Test
-    void provisionCurrentUser_withOnlyFirstAndLastName_joinsThem() throws Exception {
-        provisionWithClaims(Map.of("given_name", "Ada", "family_name", "Lovelace", "preferred_username", "ada"));
-
-        verify(userService).provisionUser(any(), eq("Ada Lovelace"), any(), any());
-    }
-
-    @Test
-    void provisionCurrentUser_withOnlyUsername_usesUsername() throws Exception {
-        provisionWithClaims(Map.of("display_name", " ", "preferred_username", "ada"));
-
-        verify(userService).provisionUser(any(), eq("ada"), any(), any());
-    }
-
-    @Test
     void provisionCurrentUser_withoutAnyName_returns403() throws Exception {
         UUID keycloakId = UUID.randomUUID();
 
@@ -156,7 +135,7 @@ class UserControllerTest {
                 .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing a name in the access token.")
+                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing a display name in the access token.")
                 );
 
         verifyNoInteractions(userService);
