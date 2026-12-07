@@ -20,7 +20,7 @@ public class ClassGroup {
     @Column(nullable = false, unique = true)
     private String name;
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "class_group_coaches",
             joinColumns = @JoinColumn(name = "class_group_id"),

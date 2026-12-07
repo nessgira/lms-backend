@@ -1,23 +1,21 @@
 package be.winx.lms_backend.class_group.api;
 
-import be.winx.lms_backend.class_group.domain.request.CreateGroupClassRequest;
+import be.winx.lms_backend.class_group.domain.request.CreateClassGroupRequest;
 import be.winx.lms_backend.class_group.service.ClassGroupService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
 @RestController
-@RequestMapping(path = "/class-groups")
+@RequestMapping(path = "/api/class-groups")
 public class ClassGroupController {
 
     private static final Logger log = LoggerFactory.getLogger(ClassGroupController.class);
@@ -38,9 +36,10 @@ public class ClassGroupController {
 
     @PreAuthorize("hasRole('COACH')")
     @PostMapping(consumes = "application/json", produces = "application/json")
-    public ClassGroupDto createGroupClass(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateGroupClassRequest createGroupClassRequest) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public ClassGroupDto createGroupClass(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateClassGroupRequest createClassGroupRequest) {
         log.info("POST /class-groups called by keycloakId={}", jwt.getSubject());
 
-        return classGroupMapper.toDto(classGroupService.createClassGroup(keycloakIdOf(jwt), createGroupClassRequest));
+        return classGroupMapper.toDto(classGroupService.createClassGroup(keycloakIdOf(jwt), createClassGroupRequest));
     }
 }
