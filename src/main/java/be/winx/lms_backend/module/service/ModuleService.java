@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -38,6 +39,14 @@ public class ModuleService {
 
         log.info("New module {} created", created.getId());
         return created;
+    }
+
+    public List<CourseModule> getModulesForCourse(UUID courseId) {
+        log.info("getModulesForCourse called for courseId {}", courseId);
+
+        courseService.getCourse(courseId);
+
+        return moduleRepository.findAllByCourseIdOrderByNameAsc(courseId);
     }
 
 

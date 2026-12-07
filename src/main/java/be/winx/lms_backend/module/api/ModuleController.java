@@ -12,10 +12,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping(path = "")
+@RequestMapping(path = "/api/courses/{courseId}/modules")
 public class ModuleController {
 
     private static final Logger log = LoggerFactory.getLogger(ModuleController.class);
@@ -28,13 +29,21 @@ public class ModuleController {
         this.moduleMapper = moduleMapper;
     }
 
-    @PostMapping(path = "/courses/{courseId}/modules")
+    @PostMapping
     @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.CREATED)
     public ModuleDto createModule(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateModuleRequest createModuleRequest,
                                   @PathVariable UUID courseId) {
-        log.info("POST /modules called by for courseID = {} & KeycloakId={}", courseId, jwt.getSubject());
+        log.info("POST /api/courses/{}/modules called by keycloakId={}", courseId, jwt.getSubject());
         return moduleMapper.toDto(moduleService.createModule(createModuleRequest, courseId));
+    }
+
+    @GetMapping
+    public List<ModuleDto> getModulesForCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID courseId) {
+        log.info("GET /api/courses/{}/modules called by keycloakId={}", courseId, jwt.getSubject());
+        return moduleService.getModulesForCourse(courseId).stream()
+                .map(moduleMapper::toDto)
+                .toList();
     }
 
 
