@@ -1,0 +1,56 @@
+package be.winx.lms_backend.class_group.domain;
+
+import be.winx.lms_backend.user.domain.Role;
+import be.winx.lms_backend.user.domain.User;
+import jakarta.persistence.*;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+@Entity
+@Table(name = "class_groups")
+public class ClassGroup {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false, unique = true)
+    private String name;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "class_group_coaches",
+            joinColumns = @JoinColumn(name = "class_group_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private Set<User> coaches = new HashSet<>();
+
+    protected ClassGroup() {}
+
+    public ClassGroup(String name, User coach) {
+        this.name = name;
+        assignCoach(coach);
+    }
+
+    private void assignCoach(User coach) {
+        if (coach == null) throw new IllegalArgumentException("The provided coach cannot be null.");
+        if (!coach.hasRole(Role.COACH)) throw new IllegalArgumentException("The provided user is not a coach.");
+
+        coaches.add(coach);
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Set<User> getCoaches() {
+        return Collections.unmodifiableSet(coaches);
+    }
+}
