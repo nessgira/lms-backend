@@ -9,6 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,9 @@ public abstract class E2ETestBase {
 
     @Autowired
     protected MockMvc mockMvc;
+
+    @Autowired
+    protected TransactionTemplate transactionTemplate;
 
     // Only one JwtDecoder exists at runtime (issuer-uri); IntelliJ does not evaluate @Conditional.
     @SuppressWarnings("SpringTestingOverridenBeanResolveInspection")

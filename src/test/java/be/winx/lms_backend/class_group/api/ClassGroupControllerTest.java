@@ -1,0 +1,91 @@
+package be.winx.lms_backend.class_group.api;
+
+import be.winx.lms_backend.class_group.service.ClassGroupService;
+import be.winx.lms_backend.common.config.SecurityConfig;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(ClassGroupController.class)
+@Import({SecurityConfig.class, ClassGroupMapper.class})
+@TestPropertySource(properties = "keycloak.roles-client-id=test-client")
+class ClassGroupControllerTest {
+    private static final String CLIENT_ID = "test-client";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private ClassGroupService classGroupService;
+
+    @Test
+    void createClassGroup_asStudent_returns403() throws Exception {
+        mockMvc.perform(post("/api/class-groups")
+                        .with(jwt()
+                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                        .accept(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "JAVAFIN_2026_09"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(classGroupService);
+    }
+
+    @Test
+    void createClassGroup_withInvalidName_returns400() throws Exception {
+        mockMvc.perform(post("/api/class-groups")
+                        .with(jwt()
+                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .accept(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "026_09"
+                                }
+                                """))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        content().contentType(MediaType.APPLICATION_JSON),
+                        jsonPath("$", hasSize(1)),
+                        jsonPath("$[0].field").value("name"),
+                        jsonPath("$[0].message").value("Name must follow the format <TOPIC>_YYYY_MM with uppercase letters, a 4-digit year, and a valid month (01-12).")
+                );
+
+        verifyNoInteractions(classGroupService);
+    }
+
+    @Test
+    void createClassGroup_withoutAuthentication_returns401() throws Exception {
+        mockMvc.perform(post("/api/class-groups")
+                        .accept(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "026_09"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(classGroupService);
+    }
+}
