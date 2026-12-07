@@ -1,4 +1,4 @@
-package be.winx.lms_backend.class_group.api;
+package be.winx.lms_backend.class_group;
 
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;

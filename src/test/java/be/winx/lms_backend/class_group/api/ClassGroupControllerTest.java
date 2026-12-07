@@ -2,6 +2,7 @@ package be.winx.lms_backend.class_group.api;
 
 import be.winx.lms_backend.class_group.service.ClassGroupService;
 import be.winx.lms_backend.common.config.SecurityConfig;
+import be.winx.lms_backend.common.exception.ConflictException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -15,7 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -72,6 +74,33 @@ class ClassGroupControllerTest {
                 );
 
         verifyNoInteractions(classGroupService);
+    }
+
+    @Test
+    void createClassGroup_withDuplicateName_returns409() throws Exception {
+        String nameDuplicate = "JAVAFIN_2026_09";
+
+        when(classGroupService.createClassGroup(any(), any()))
+                .thenThrow(new ConflictException("A class-group with name " + nameDuplicate + " already exists."));
+
+        mockMvc.perform(post("/api/class-groups")
+                        .with(jwt()
+                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .accept(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "%s"
+                                }
+                                """.formatted(nameDuplicate)))
+                .andExpectAll(
+                        status().isConflict(),
+                        content().contentType(MediaType.APPLICATION_JSON),
+                        jsonPath("$.message").value("A class-group with name " + nameDuplicate + " already exists.")
+                );
+
+        verify(classGroupService).createClassGroup(any(), any());
     }
 
     @Test
