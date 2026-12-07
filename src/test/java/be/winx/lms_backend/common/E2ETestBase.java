@@ -7,7 +7,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -32,10 +31,7 @@ import static org.mockito.Mockito.when;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@TestPropertySource(properties = "keycloak.roles-client-id=" + E2ETestBase.CLIENT_ID)
 public abstract class E2ETestBase {
-
-    protected static final String CLIENT_ID = "test-client";
 
     @Autowired
     protected MockMvc mockMvc;
@@ -57,7 +53,7 @@ public abstract class E2ETestBase {
         Jwt jwt = Jwt.withTokenValue(tokenValue)
                 .header("alg", "none")
                 .subject(keycloakId.toString())
-                .claim("resource_access", Map.of(CLIENT_ID, Map.of("roles", List.of(role))))
+                .claim("realm_access", Map.of("roles", List.of(role)))
                 .build();
 
         when(jwtDecoder.decode(tokenValue)).thenReturn(jwt);

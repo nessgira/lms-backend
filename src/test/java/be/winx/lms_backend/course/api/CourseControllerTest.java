@@ -24,7 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(CourseController.class)
 @Import({SecurityConfig.class, CourseMapper.class})
-@TestPropertySource(properties = "keycloak.roles-client-id=test-client")
 class CourseControllerTest {
 
     private static final String VALID_BODY = """
