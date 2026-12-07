@@ -13,7 +13,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,17 +24,12 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
 @Import({SecurityConfig.class, UserMapper.class})
-@TestPropertySource(properties = "keycloak.roles-client-id=" + UserControllerTest.CLIENT_ID)
 class UserControllerTest {
-    static final String CLIENT_ID = "test-client";
-
     @Autowired
     private MockMvc mockMvc;
 
@@ -50,8 +44,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
                         .claim("preferred_username", "ada")
-                        .claim("resource_access",
-                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
+                .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"));
 
@@ -67,8 +60,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claim("preferred_username", "ada")
-                        .claim("resource_access",
-                                Map.of(CLIENT_ID, Map.of("roles", List.of("coach")))))))
+                .claim("realm_access", Map.of("roles", List.of("coach"))))))
                 .andExpect(status().isOk());
 
         verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
@@ -83,8 +75,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claim("preferred_username", "ada")
-                        .claim("resource_access",
-                                Map.of(CLIENT_ID, Map.of("roles", List.of("coach", "student")))))))
+                .claim("realm_access", Map.of("roles", List.of("coach", "student"))))))
                 .andExpect(status().isOk());
 
         verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
@@ -108,8 +99,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                        .claim("resource_access",
-                                Map.of(CLIENT_ID, Map.of("roles", List.of("invalid")))))))
+                .claim("realm_access", Map.of("roles", List.of("invalid"))))))
                 .andExpectAll(
                         status().isForbidden(),
                         jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing valid role.")
@@ -124,8 +114,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
                         .claim("preferred_username", "ada")
-                        .claim("resource_access",
-                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
+                .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
     }
@@ -164,8 +153,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                        .claim("resource_access",
-                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
+                .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpectAll(
                         status().isForbidden(),
                         jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing a name in the access token.")
@@ -182,8 +170,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claims(c -> c.putAll(claims))
-                        .claim("resource_access",
-                                Map.of(CLIENT_ID, Map.of("roles", List.of("student")))))))
+                .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isCreated());
     }
 
