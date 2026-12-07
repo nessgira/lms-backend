@@ -23,6 +23,9 @@ The language Claude uses in conversation is up to each developer (see their `CLA
   Shared code lives in `common/` (config, exceptions).
 - **Requirements:** user stories are in `Stories.md` (e.g. ACC-1 = registration).
   Refer to the story's acceptance criteria when building a feature.
+- **Domain rules:** `docs/domain-rules.md` holds the clarifications agreed with the coach
+  (classes, course structure, visibility, progress, snapshots). **It takes precedence over
+  `Stories.md`**: check it before designing any story.
 
 ## Team agreements (decided, don't reopen them)
 
