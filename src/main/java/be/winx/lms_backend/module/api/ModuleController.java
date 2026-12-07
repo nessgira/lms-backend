@@ -12,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -35,6 +36,14 @@ public class ModuleController {
                                   @PathVariable UUID courseId) {
         log.info("POST /modules called by for courseID = {} & KeycloakId={}", courseId, jwt.getSubject());
         return moduleMapper.toDto(moduleService.createModule(createModuleRequest, courseId));
+    }
+
+    @GetMapping(path = "courses/{courseId}/modules")
+    public List<ModuleDto> getModulesForCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID courseId) {
+        log.info("GET /courses/{}/modules called by keycloakId={}", courseId, jwt.getSubject());
+        return moduleService.getModulesForCourse(courseId).stream()
+                .map(moduleMapper::toDto)
+                .toList();
     }
 
 

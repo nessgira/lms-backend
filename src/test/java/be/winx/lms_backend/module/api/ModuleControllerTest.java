@@ -16,6 +16,7 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,6 +58,14 @@ class ModuleControllerTest {
                 .andExpectAll(
                         status().isBadRequest(),
                         jsonPath("$[0].field").value("name"));
+
+        verifyNoInteractions(moduleService);
+    }
+
+    @Test
+    void getModulesForCourse_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/courses/{courseId}/modules", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(moduleService);
     }
