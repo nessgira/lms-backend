@@ -1,7 +1,6 @@
 CREATE TABLE class_groups
 (
     id          UUID PRIMARY KEY,
-    keycloak_id UUID         NOT NULL UNIQUE,
     name        VARCHAR(255) NOT NULL UNIQUE
 );
 
