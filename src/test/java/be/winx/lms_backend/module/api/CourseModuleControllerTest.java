@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,7 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(CourseModuleController.class)
 @Import({SecurityConfig.class, ModuleMapper.class})
-@TestPropertySource(properties = "keycloak.roles-client-id=test-client")
 class CourseModuleControllerTest {
 
     private static final String LINK_PATH = "/api/courses/{courseId}/modules/{moduleId}";
