@@ -41,11 +41,14 @@ public class SecurityConfig {
     private JwtAuthenticationConverter converter(String clientId) {
         JwtAuthenticationConverter c = new JwtAuthenticationConverter();
         c.setJwtGrantedAuthoritiesConverter(jwt -> {
-            Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
-            if (resourceAccess == null) return List.of();
-            Object client = resourceAccess.get(clientId);
-            if (!(client instanceof Map<?, ?> m) || m.get("roles") == null) return List.of();
-            return ((Collection<String>) m.get("roles")).stream()
+            Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
+            if (realmAccess == null
+                    || !(realmAccess.get("roles") instanceof Collection<?> roles)) {
+                return List.of();
+            }
+
+            return roles.stream()
+                    .map(Object::toString)
                     .map(r -> new SimpleGrantedAuthority("ROLE_" + r.toUpperCase(Locale.ROOT)))
                     .collect(Collectors.toList());
         });

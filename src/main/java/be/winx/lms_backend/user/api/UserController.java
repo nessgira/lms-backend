@@ -8,7 +8,6 @@ import be.winx.lms_backend.user.service.UserService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -31,17 +30,15 @@ public class UserController {
     private static final String FAMILY_NAME_CLAIM = "family_name";
     private static final String USERNAME_CLAIM = "preferred_username";
     private static final String EMAIL_CLAIM = "email";
-    private static final String RESOURCE_ACCESS_CLAIM = "resource_access";
+    private static final String REALM_ACCESS_CLAIM = "realm_access";
     private static final String ROLES_KEY = "roles";
 
     private final UserService userService;
     private final UserMapper userMapper;
-    private final String rolesClientId;
 
-    public UserController(UserService userService, UserMapper userMapper, @Value("${keycloak.roles-client-id}") String rolesClientId) {
+    public UserController(UserService userService, UserMapper userMapper) {
         this.userService = userService;
         this.userMapper = userMapper;
-        this.rolesClientId = rolesClientId;
     }
 
     private static UUID keycloakIdOf(Jwt jwt) {
@@ -93,10 +90,9 @@ public class UserController {
     }
 
     private Role roleOf(Jwt jwt) {
-        Map<String, Object> resourceAccess = jwt.getClaimAsMap(RESOURCE_ACCESS_CLAIM);
-        if (resourceAccess == null
-                || !(resourceAccess.get(rolesClientId) instanceof Map<?, ?> client)
-                || !(client.get(ROLES_KEY) instanceof Collection<?> roles)) {
+        Map<String, Object> realmAccess = jwt.getClaimAsMap(REALM_ACCESS_CLAIM);
+        if (realmAccess == null
+                || !(realmAccess.get(ROLES_KEY) instanceof Collection<?> roles)) {
             throw new ForbiddenException("User with keycloakId " + keycloakIdOf(jwt) + " is missing fields in the access token.");
         }
 
