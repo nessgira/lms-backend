@@ -2,6 +2,7 @@ package be.winx.lms_backend.course.api;
 
 import be.winx.lms_backend.course.api.dto.CourseDto;
 import be.winx.lms_backend.course.domain.requests.CreateCourseRequest;
+import be.winx.lms_backend.course.domain.requests.UpdateCourseRequest;
 import be.winx.lms_backend.course.service.CourseService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -51,5 +52,13 @@ public class CourseController {
     public CourseDto getCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         log.info("GET /api/courses/ called by keycloakId={}", jwt.getSubject());
         return courseMapper.toDto(courseService.getCourse(id));
+    }
+
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public CourseDto updateCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                  @Valid @RequestBody UpdateCourseRequest updateCourseRequest) {
+        log.info("PUT /api/courses/ called by keycloakId={}", jwt.getSubject());
+        return courseMapper.toDto(courseService.renameCourse(id, updateCourseRequest.name()));
     }
 }

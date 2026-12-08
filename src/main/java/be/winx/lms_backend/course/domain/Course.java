@@ -30,4 +30,8 @@ public class Course {
     public UUID getId() {
         return id;
     }
+
+    public void rename(String name) {
+        this.name = name;
+    }
 }
