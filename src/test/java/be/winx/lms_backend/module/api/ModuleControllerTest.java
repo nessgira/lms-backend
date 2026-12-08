@@ -8,11 +8,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.UUID;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -23,7 +20,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(ModuleController.class)
 @Import({SecurityConfig.class, ModuleMapper.class})
-@TestPropertySource(properties = "keycloak.roles-client-id=test-client")
 class ModuleControllerTest {
 
     private static final String VALID_BODY = """
@@ -38,7 +34,7 @@ class ModuleControllerTest {
 
     @Test
     void createModule_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/api/courses/{courseId}/modules", UUID.randomUUID())
+        mockMvc.perform(post("/api/modules")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
@@ -49,7 +45,7 @@ class ModuleControllerTest {
 
     @Test
     void createModule_withBlankName_returns400() throws Exception {
-        mockMvc.perform(post("/api/courses/{courseId}/modules", UUID.randomUUID())
+        mockMvc.perform(post("/api/modules")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -63,9 +59,10 @@ class ModuleControllerTest {
     }
 
     @Test
-    void getModulesForCourse_withoutToken_returns401() throws Exception {
-        mockMvc.perform(get("/api/courses/{courseId}/modules", UUID.randomUUID()))
-                .andExpect(status().isUnauthorized());
+    void getAllModules_asStudent_returns403() throws Exception {
+        mockMvc.perform(get("/api/modules")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isForbidden());
 
         verifyNoInteractions(moduleService);
     }

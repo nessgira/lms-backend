@@ -5,7 +5,6 @@ import be.winx.lms_backend.class_group.service.ClassGroupService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,12 +21,10 @@ public class ClassGroupController {
 
     private final ClassGroupService classGroupService;
     private final ClassGroupMapper classGroupMapper;
-    private final String rolesClientId;
 
-    public ClassGroupController(ClassGroupService classGroupService, ClassGroupMapper classGroupMapper, @Value("${keycloak.roles-client-id}") String rolesClientId) {
+    public ClassGroupController(ClassGroupService classGroupService, ClassGroupMapper classGroupMapper) {
         this.classGroupService = classGroupService;
         this.classGroupMapper = classGroupMapper;
-        this.rolesClientId = rolesClientId;
     }
 
     private static UUID keycloakIdOf(Jwt jwt) {

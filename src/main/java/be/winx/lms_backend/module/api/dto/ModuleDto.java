@@ -4,7 +4,6 @@ import java.util.UUID;
 
 public record ModuleDto(
         UUID id,
-        String name,
-        UUID courseId
+        String name
 ) {
 }
