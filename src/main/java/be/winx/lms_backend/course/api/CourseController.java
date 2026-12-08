@@ -55,6 +55,7 @@ public class CourseController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('COACH')")
     @ResponseStatus(HttpStatus.OK)
     public CourseDto updateCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                                   @Valid @RequestBody UpdateCourseRequest updateCourseRequest) {
