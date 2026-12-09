@@ -1,0 +1,96 @@
+package be.winx.lms_backend.submodule.service;
+
+import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.module.domain.LearningModule;
+import be.winx.lms_backend.module.service.ModuleService;
+import be.winx.lms_backend.submodule.domain.ModuleSubmodule;
+import be.winx.lms_backend.submodule.domain.ModuleSubmoduleId;
+import be.winx.lms_backend.submodule.domain.Submodule;
+import be.winx.lms_backend.submodule.repository.ModuleSubmoduleRepository;
+import be.winx.lms_backend.submodule.repository.SubmoduleRepository;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@Transactional(readOnly = true)
+public class SubmoduleService {
+
+    private static final Logger log = LoggerFactory.getLogger(SubmoduleService.class);
+
+    private final SubmoduleRepository submoduleRepository;
+    private final ModuleSubmoduleRepository moduleSubmoduleRepository;
+    private final ModuleService moduleService;
+
+    public SubmoduleService(SubmoduleRepository submoduleRepository,
+                            ModuleSubmoduleRepository moduleSubmoduleRepository,
+                            ModuleService moduleService) {
+        this.submoduleRepository = submoduleRepository;
+        this.moduleSubmoduleRepository = moduleSubmoduleRepository;
+        this.moduleService = moduleService;
+    }
+
+    @Transactional
+    public Submodule createSubmodule(String name, @Nullable UUID moduleId) {
+        log.info("createSubmodule called for moduleId {}", moduleId);
+
+        Submodule created = submoduleRepository.save(new Submodule(name));
+        if (moduleId != null) {
+            linkSubmoduleToModule(moduleId, created.getId());
+        }
+
+        log.info("New submodule {} created", created.getId());
+        return created;
+    }
+
+    public Submodule getSubmodule(UUID submoduleId) {
+        log.info("getSubmodule called for submoduleId {}", submoduleId);
+        return submoduleRepository.findById(submoduleId)
+                .orElseThrow(() -> NotFoundException.submoduleNotFound(submoduleId));
+    }
+
+    public List<Submodule> getAllSubmodules() {
+        log.info("getAllSubmodules called");
+        return submoduleRepository.findAllByOrderByNameAsc();
+    }
+
+    public List<Submodule> getSubmodulesForModule(UUID moduleId) {
+        log.info("getSubmodulesForModule called for moduleId {}", moduleId);
+
+        moduleService.getModule(moduleId);
+
+        return submoduleRepository.findAllByModuleIdOrderByPosition(moduleId);
+    }
+
+    @Transactional
+    public void linkSubmoduleToModule(UUID moduleId, UUID submoduleId) {
+        log.info("linkSubmoduleToModule called for moduleId {} and submoduleId {}", moduleId, submoduleId);
+
+        LearningModule module = moduleService.getModule(moduleId);
+        Submodule submodule = getSubmodule(submoduleId);
+
+        if (moduleSubmoduleRepository.existsById(new ModuleSubmoduleId(moduleId, submoduleId))) {
+            log.info("Submodule {} is already linked to module {}", submoduleId, moduleId);
+            return;
+        }
+
+        int position = moduleSubmoduleRepository.findNextPositionForModule(moduleId);
+        moduleSubmoduleRepository.save(new ModuleSubmodule(module, submodule, position));
+        log.info("Submodule {} linked to module {} at position {}", submoduleId, moduleId, position);
+    }
+
+    @Transactional
+    public void unlinkSubmoduleFromModule(UUID moduleId, UUID submoduleId) {
+        log.info("unlinkSubmoduleFromModule called for moduleId {} and submoduleId {}", moduleId, submoduleId);
+
+        moduleService.getModule(moduleId);
+        getSubmodule(submoduleId);
+
+        moduleSubmoduleRepository.deleteById(new ModuleSubmoduleId(moduleId, submoduleId));
+    }
+}
