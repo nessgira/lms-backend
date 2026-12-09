@@ -1,0 +1,96 @@
+package be.winx.lms_backend.codelab.service;
+
+import be.winx.lms_backend.codelab.domain.Codelab;
+import be.winx.lms_backend.codelab.domain.SubmoduleCodelab;
+import be.winx.lms_backend.codelab.domain.SubmoduleCodelabId;
+import be.winx.lms_backend.codelab.repository.CodelabRepository;
+import be.winx.lms_backend.codelab.repository.SubmoduleCodelabRepository;
+import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.submodule.domain.Submodule;
+import be.winx.lms_backend.submodule.service.SubmoduleService;
+import jakarta.validation.constraints.NotBlank;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@Transactional(readOnly = true)
+public class CodelabService {
+
+    private static final Logger log = LoggerFactory.getLogger(CodelabService.class);
+
+    private final CodelabRepository codelabRepository;
+    private final SubmoduleCodelabRepository submoduleCodelabRepository;
+    private final SubmoduleService submoduleService;
+
+    public CodelabService(CodelabRepository codelabRepository, SubmoduleCodelabRepository submoduleCodelabRepository, SubmoduleService submoduleService) {
+        this.codelabRepository = codelabRepository;
+        this.submoduleCodelabRepository = submoduleCodelabRepository;
+        this.submoduleService = submoduleService;
+    }
+
+
+    @Transactional
+    public Codelab createCodelab(@NotBlank String name, @NotBlank String description, @Nullable String url, @Nullable UUID submoduleId) {
+        log.info("createCodelab called for submoduleId {}", submoduleId);
+
+        Codelab created = codelabRepository.save(new Codelab(name, description, url));
+        if (submoduleId != null) {
+            linkCodelabToSubmodule(submoduleId, created.getId());
+        }
+        log.info("New Codelab {} created", created.getId());
+        return created;
+    }
+
+    @Transactional
+    public void linkCodelabToSubmodule(@Nullable UUID submoduleId, UUID codelabId) {
+        log.info("linkCodelabToSubmodule called for SubmoduleId {} and CodelabId {}", submoduleId, codelabId);
+
+        Submodule submodule = submoduleService.getSubmodule(submoduleId);
+        Codelab codelab = getCodelab(codelabId);
+
+        if (submoduleCodelabRepository.existsById(new SubmoduleCodelabId(submoduleId, codelabId))) {
+            log.info("Codelab {} is already linked to submodule {}", codelabId, submoduleId);
+            return;
+        }
+
+        int position = submoduleCodelabRepository.findNextPositionForSubmodule(submoduleId);
+        submoduleCodelabRepository.save(new SubmoduleCodelab(submodule, codelab, position));
+        log.info("Codelab {} linked to submodules {} at position {}", codelabId, submoduleId, position);
+    }
+
+    private Codelab getCodelab(UUID codelabId) {
+        log.info("getCodelab called for codelabId {}", codelabId);
+        return codelabRepository.findById(codelabId)
+                .orElseThrow(() -> NotFoundException.codelabNotFound(codelabId));
+    }
+
+    public List<Codelab> getAllCodelabs() {
+        log.info("getAllCodelabs called");
+        return codelabRepository.findAllByOrderByNameAsc();
+    }
+
+    @Transactional
+    public List<Codelab> getCodelabsForSubmodule(UUID submoduleId) {
+        log.info("getCodelabsForSubmodule called for submoduleId {}", submoduleId);
+
+        submoduleService.getSubmodule(submoduleId);
+
+        return codelabRepository.findAllBySubmoduleIdOrderByPosition(submoduleId);
+    }
+
+    @Transactional
+    public void unlinkCodelabFromSubmodule(UUID submoduleId, UUID codelabId) {
+        log.info("unlinkCodelabFromSubmodule called for Submodule {} and Codelab {}", submoduleId, codelabId);
+
+        submoduleService.getSubmodule(submoduleId);
+        getCodelab(codelabId);
+
+        submoduleCodelabRepository.deleteById(new SubmoduleCodelabId(submoduleId, codelabId));
+    }
+}
