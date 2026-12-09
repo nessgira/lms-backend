@@ -42,8 +42,7 @@ class UserProvisioningE2ETest extends E2ETestBase {
                                         Map.of("roles", List.of("student")))
                                 .claim("email", "ada@example.com"))))
                 .andExpectAll(
-                        status().isCreated(),
-                        header().string("Location", "/api/users/me"),
+                        status().isOk(),
                         jsonPath("$.id").isNotEmpty(),
                         jsonPath("$.displayName").value("Ada"),
                         jsonPath("$.email").value("ada@example.com"),
