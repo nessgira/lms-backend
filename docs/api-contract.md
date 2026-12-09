@@ -49,6 +49,11 @@ public class CourseController implements CoursesApi {
   because both would get the same mappings.
 - **Mappers** map entities to the generated DTOs.
 - **Errors** are always a list of `ErrorResponse` (`GlobalExceptionHandler`), as in the contract.
+- **Responses are validated too.** A response that breaks the contract (e.g. a required field is
+  null) fails with a 500 instead of reaching the frontend. In slice tests, give mocked entities
+  an id (`ReflectionTestUtils.setField(user, "id", ...)`).
+- **One success status per operation.** The generated method returns the DTO, and the status
+  comes from the contract (`@ResponseStatus`). Don't design an operation with two success codes.
 
 Not every controller is migrated yet. Migrate one feature per PR.
 
@@ -56,3 +61,26 @@ Not every controller is migrated yet. Migrate one feature per PR.
 
 `/swagger-ui.html` shows `lms-api.yml` itself (`springdoc.swagger-ui.url`), so it shows the
 contract, including operations that aren't built yet. The file is public at `/openapi/lms-api.yml`.
+
+### Logging in with Keycloak
+
+Swagger UI gets a real Keycloak token, exactly like the Angular app (Authorization Code + PKCE),
+and sends it as `Authorization: Bearer ...`. The backend validates it as usual.
+
+One-time setup in the Keycloak console (realm `endproject-winx`, client `lms-winxclub-frontend`):
+
+- **Valid redirect URIs:** add `http://localhost:8080/swagger-ui/oauth2-redirect.html`
+- **Web origins:** add `http://localhost:8080`
+
+Then:
+
+1. Start the backend and open <http://localhost:8080/swagger-ui.html>.
+2. Click **Authorize**. Under **keycloak (OAuth2, authorizationCode)**, `client_id` is already
+   filled in; leave `client_secret` empty, tick `openid`, and click **Authorize**.
+3. Log in on the Keycloak page with a test user. You come back to Swagger UI, logged in.
+4. Call **`POST /api/users/me`** first, so the user exists in our database.
+5. Try any endpoint. A coach-only endpoint returns 403 for a student user.
+
+The token stays after a page refresh (`persist-authorization`). Click **Authorize → Logout** to
+switch users. Alternative without the Keycloak setup: copy an access token from the Angular app
+(browser dev tools, `Authorization` header of any `/api` call) into **bearerAuth**.
