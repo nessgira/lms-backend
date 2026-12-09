@@ -1,0 +1,1258 @@
+openapi: 3.0.3
+info:
+  title: Winx LMS API
+  version: 0.1.0-draft
+  description: |
+    Contract for the Winx LMS backend. This file is the single source of truth:
+    the backend generates its API interfaces and DTOs from it, the Angular app
+    generates its client from it, and a mock server serves it while the backend
+    is not ready yet.
+
+    Status per operation (`x-status`):
+    - `implemented`: already exists on main and matches this contract.
+    - `planned`: agreed in a story or issue, not built yet.
+    - `draft`: proposal, still to be agreed by the team.
+
+    Conventions:
+    - All paths start with `/api`. All bodies are JSON. Ids are UUIDs.
+    - Every endpoint needs a Keycloak access token (`Authorization: Bearer ...`).
+    - The caller is always taken from the token; `/users/me/...` means "the caller".
+    - Errors always use a list of `ErrorResponse` (see components).
+    - Every operation has exactly one tag. The backend generates one interface per tag
+      (`CoursesApi`, ...), and one controller implements it.
+    - Linking content (course -> module -> submodule -> codelab) is
+      `PUT /parents/{id}/children/{childId}` (idempotent) and unlinking is `DELETE` on the same path.
+      Content is never deleted, only unlinked (domain rules §3).
+servers:
+  - url: http://localhost:8080
+    description: Local backend
+  - url: http://localhost:4010
+    description: Local mock (Prism)
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Users
+    description: The caller and other users
+  - name: Progress
+    description: Codelab progress
+  - name: Courses
+    description: Courses
+  - name: CourseModules
+    description: Modules linked to a course
+  - name: Modules
+    description: The module library
+  - name: ModuleSubmodules
+    description: Submodules linked to a module
+  - name: Submodules
+    description: The submodule library
+  - name: SubmoduleCodelabs
+    description: Codelabs linked to a submodule
+  - name: Codelabs
+    description: The codelab library, detail and personal comments
+  - name: ClassGroups
+    description: Classes, their members, progress and completion
+
+paths:
+
+  # ---------------------------------------------------------------- Users
+  /api/users/me:
+    post:
+      tags: [Users]
+      operationId: provisionCurrentUser
+      summary: Get-or-create the caller's account from the token (not a login)
+      description: Called by the frontend once after every Keycloak login. Display name, email and role come from the token.
+      x-status: implemented
+      x-stories: [ACC-1, ACC-2, COA-1]
+      responses:
+        '200':
+          description: The user already existed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '201':
+          description: The user was created
+          headers:
+            Location: { schema: { type: string }, example: /api/users/me }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    get:
+      tags: [Users]
+      operationId: getCurrentUser
+      summary: The caller's profile
+      x-status: implemented
+      x-stories: [ACC-3]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Users]
+      operationId: updateCurrentUser
+      summary: Edit the caller's display name and email (password is changed in Keycloak)
+      x-status: implemented
+      x-stories: [ACC-4]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/users/me/class-groups:
+    get:
+      tags: [ClassGroups]
+      operationId: getMyClassGroups
+      summary: The classes the caller is a student or coach in
+      x-status: planned
+      x-stories: [CLA-2, CLA-3]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ClassGroupDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/users/{userId}:
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: Another user's profile (coach only)
+      x-status: planned
+      x-stories: [CLA-3c]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/users/{userId}/progress:
+    get:
+      tags: [Progress]
+      operationId: getUserProgress
+      summary: A student's progress per course of their classes (coach only)
+      description: Domain rules §5 - a coach may see every student's progress, outside the class overview.
+      x-status: draft
+      x-stories: [PRO-5, CLA-3c]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentProgressDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/users/me/progress:
+    put:
+      tags: [Progress]
+      operationId: updateMyProgress
+      summary: Save the caller's status for one or more codelabs (student only)
+      description: |
+        Progress is per (student, codelab), so it counts in every course that uses the codelab
+        (domain rules §6). A codelab without a saved status is NOT_STARTED.
+      x-status: planned
+      x-stories: [PRO-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              items: { $ref: '#/components/schemas/CodelabProgressUpdate' }
+      responses:
+        '204': { description: Saved }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # -------------------------------------------------------------- Courses
+  /api/courses:
+    post:
+      tags: [Courses]
+      operationId: createCourse
+      summary: Create a course (coach only)
+      x-status: implemented
+      x-stories: [COU-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NameRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    get:
+      tags: [Courses]
+      operationId: getCourses
+      summary: List courses
+      description: A coach gets every course. A student gets only the courses linked to their own classes (domain rules §5).
+      x-status: implemented
+      x-stories: [COU-1, COD-3]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CourseDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/courses/{courseId}:
+    parameters:
+      - $ref: '#/components/parameters/CourseId'
+    get:
+      tags: [Courses]
+      operationId: getCourse
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Courses]
+      operationId: renameCourse
+      summary: Rename a course (coach only)
+      x-status: implemented
+      x-stories: [COU-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NameRequest' }
+      responses:
+        '200':
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/courses/{courseId}/content:
+    get:
+      tags: [Courses]
+      operationId: getCourseContent
+      summary: The whole course tree (modules -> submodules -> codelabs)
+      description: |
+        One call for the course page and the codelabs overview. For a student, every codelab has
+        the student's `status` and every level has a calculated `percentageDone` (domain rules §6).
+        For a coach those fields are null.
+      x-status: draft
+      x-stories: [COU-3, MOD-3, SUB-3, COD-3, PRO-1, PRO-2, PRO-3, PRO-4]
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseContentDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/courses/{courseId}/modules:
+    get:
+      tags: [CourseModules]
+      operationId: getModulesForCourse
+      summary: The modules of a course, in course order
+      x-status: implemented
+      x-stories: [COU-3, MOD-3]
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ModuleDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/courses/{courseId}/modules/{moduleId}:
+    parameters:
+      - $ref: '#/components/parameters/CourseId'
+      - $ref: '#/components/parameters/ModuleId'
+    put:
+      tags: [CourseModules]
+      operationId: linkModuleToCourse
+      summary: Link an existing module to a course (coach only, idempotent)
+      x-status: implemented
+      x-stories: [MOD-1]
+      responses:
+        '204': { description: Linked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [CourseModules]
+      operationId: unlinkModuleFromCourse
+      summary: Unlink a module from a course (coach only); the module itself stays
+      x-status: implemented
+      responses:
+        '204': { description: Unlinked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # -------------------------------------------------------------- Modules
+  /api/modules:
+    post:
+      tags: [Modules]
+      operationId: createModule
+      summary: Create a module (coach only), optionally linked to a course right away
+      x-status: implemented
+      x-stories: [MOD-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateModuleRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModuleDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    get:
+      tags: [Modules]
+      operationId: getAllModules
+      summary: The module library, linked or not (coach only)
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ModuleDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/modules/{moduleId}:
+    parameters:
+      - $ref: '#/components/parameters/ModuleId'
+    get:
+      tags: [Modules]
+      operationId: getModule
+      x-status: planned
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModuleDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Modules]
+      operationId: renameModule
+      summary: Rename a module (coach only)
+      x-status: planned
+      x-stories: [MOD-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NameRequest' }
+      responses:
+        '200':
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModuleDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/modules/{moduleId}/submodules:
+    get:
+      tags: [ModuleSubmodules]
+      operationId: getSubmodulesForModule
+      summary: The submodules of a module, in module order
+      x-status: implemented
+      x-stories: [SUB-1, SUB-3]
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SubmoduleDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/modules/{moduleId}/submodules/{submoduleId}:
+    parameters:
+      - $ref: '#/components/parameters/ModuleId'
+      - $ref: '#/components/parameters/SubmoduleId'
+    put:
+      tags: [ModuleSubmodules]
+      operationId: linkSubmoduleToModule
+      summary: Link an existing submodule to a module (coach only, idempotent)
+      x-status: implemented
+      x-stories: [SUB-1]
+      responses:
+        '204': { description: Linked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [ModuleSubmodules]
+      operationId: unlinkSubmoduleFromModule
+      summary: Unlink a submodule from a module (coach only)
+      x-status: implemented
+      responses:
+        '204': { description: Unlinked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ----------------------------------------------------------- Submodules
+  /api/submodules:
+    post:
+      tags: [Submodules]
+      operationId: createSubmodule
+      summary: Create a submodule (coach only), optionally linked to a module right away
+      x-status: implemented
+      x-stories: [SUB-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSubmoduleRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubmoduleDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    get:
+      tags: [Submodules]
+      operationId: getAllSubmodules
+      summary: The submodule library, linked or not (coach only)
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SubmoduleDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/submodules/{submoduleId}:
+    parameters:
+      - $ref: '#/components/parameters/SubmoduleId'
+    get:
+      tags: [Submodules]
+      operationId: getSubmodule
+      x-status: planned
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubmoduleDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Submodules]
+      operationId: renameSubmodule
+      summary: Rename a submodule (coach only)
+      x-status: planned
+      x-stories: [SUB-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NameRequest' }
+      responses:
+        '200':
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubmoduleDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/submodules/{submoduleId}/codelabs:
+    get:
+      tags: [SubmoduleCodelabs]
+      operationId: getCodelabsForSubmodule
+      summary: The codelabs of a submodule, in submodule order
+      x-status: planned
+      parameters:
+        - $ref: '#/components/parameters/SubmoduleId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CodelabDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/submodules/{submoduleId}/codelabs/{codelabId}:
+    parameters:
+      - $ref: '#/components/parameters/SubmoduleId'
+      - $ref: '#/components/parameters/CodelabId'
+    put:
+      tags: [SubmoduleCodelabs]
+      operationId: linkCodelabToSubmodule
+      summary: Link an existing codelab to a submodule (coach only, idempotent)
+      x-status: planned
+      x-stories: [COD-1, COD-2]
+      responses:
+        '204': { description: Linked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [SubmoduleCodelabs]
+      operationId: unlinkCodelabFromSubmodule
+      summary: Unlink a codelab from a submodule (coach only)
+      x-status: planned
+      x-stories: [COD-2]
+      responses:
+        '204': { description: Unlinked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ------------------------------------------------------------- Codelabs
+  /api/codelabs:
+    post:
+      tags: [Codelabs]
+      operationId: createCodelab
+      summary: Create a codelab (coach only), optionally linked to a submodule right away
+      x-status: planned
+      x-stories: [COD-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCodelabRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodelabDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    get:
+      tags: [Codelabs]
+      operationId: getAllCodelabs
+      summary: The codelab library, linked or not (coach only)
+      x-status: planned
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CodelabDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/codelabs/{codelabId}:
+    parameters:
+      - $ref: '#/components/parameters/CodelabId'
+    get:
+      tags: [Codelabs]
+      operationId: getCodelab
+      summary: Codelab detail; for a student also their status
+      x-status: planned
+      x-stories: [CDD-1]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodelabDetailDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Codelabs]
+      operationId: updateCodelab
+      summary: Edit a codelab's name and description (coach only); links are edited with the link endpoints
+      x-status: planned
+      x-stories: [COD-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCodelabRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodelabDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/codelabs/{codelabId}/comment:
+    parameters:
+      - $ref: '#/components/parameters/CodelabId'
+    get:
+      tags: [Codelabs]
+      operationId: getMyCodelabComment
+      summary: The caller's personal comment on a codelab (empty text if none yet)
+      x-status: planned
+      x-stories: [CDD-2]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Codelabs]
+      operationId: saveMyCodelabComment
+      summary: Save the caller's personal comment on a codelab (student only)
+      x-status: planned
+      x-stories: [CDD-2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommentDto' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # --------------------------------------------------------- Class groups
+  /api/class-groups:
+    post:
+      tags: [ClassGroups]
+      operationId: createClassGroup
+      summary: Create a class (coach only); the caller becomes its first coach
+      x-status: implemented
+      x-stories: [CLA-1]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateClassGroupRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassGroupDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [ClassGroups]
+      operationId: getClassGroups
+      summary: All classes, to pick one to join
+      x-status: planned
+      x-stories: [CLA-2]
+      parameters:
+        - name: completed
+          in: query
+          required: false
+          description: Filter on completed state. Leave out for all classes.
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ClassGroupDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/class-groups/{classGroupId}:
+    get:
+      tags: [ClassGroups]
+      operationId: getClassGroupOverview
+      summary: Class overview with its coaches and students (members only)
+      x-status: planned
+      x-stories: [CLA-3]
+      parameters:
+        - $ref: '#/components/parameters/ClassGroupId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassGroupOverviewDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/class-groups/{classGroupId}/course:
+    put:
+      tags: [ClassGroups]
+      operationId: linkCourseToClassGroup
+      summary: Link (or replace) the course of a class (coach of the class only)
+      x-status: draft
+      x-stories: [CLA-1]
+      parameters:
+        - $ref: '#/components/parameters/ClassGroupId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LinkCourseRequest' }
+      responses:
+        '200':
+          description: Linked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassGroupDto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/class-groups/{classGroupId}/members/me:
+    parameters:
+      - $ref: '#/components/parameters/ClassGroupId'
+    put:
+      tags: [ClassGroups]
+      operationId: joinClassGroup
+      summary: Join a class as the caller's role (student or coach); idempotent
+      description: Not allowed for a completed class (409).
+      x-status: planned
+      x-stories: [CLA-2]
+      responses:
+        '204': { description: Joined }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [ClassGroups]
+      operationId: leaveClassGroup
+      summary: Leave a class
+      x-status: draft
+      responses:
+        '204': { description: Left }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/class-groups/{classGroupId}/coaches/{userId}:
+    put:
+      tags: [ClassGroups]
+      operationId: addCoachToClassGroup
+      summary: Add another coach to a class (coach of the class only); idempotent
+      x-status: draft
+      parameters:
+        - $ref: '#/components/parameters/ClassGroupId'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204': { description: Added }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/class-groups/{classGroupId}/completion:
+    parameters:
+      - $ref: '#/components/parameters/ClassGroupId'
+    put:
+      tags: [ClassGroups]
+      operationId: completeClassGroup
+      summary: Mark a class completed and store a progress snapshot (coach of the class only)
+      x-status: draft
+      responses:
+        '200':
+          description: Completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassGroupDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [ClassGroups]
+      operationId: reopenClassGroup
+      summary: Reopen a completed class; deletes its snapshot (coach of the class only)
+      x-status: draft
+      responses:
+        '200':
+          description: Reopened
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassGroupDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/class-groups/{classGroupId}/progress:
+    get:
+      tags: [ClassGroups]
+      operationId: getClassGroupProgress
+      summary: Progress per student per module of the class's course
+      description: |
+        A coach of the class gets every student of the class. A student gets only their own row
+        (domain rules §5). For a completed class the data comes from the snapshot
+        (`fromSnapshot: true`, domain rules §7).
+      x-status: planned
+      x-stories: [PRO-5]
+      parameters:
+        - $ref: '#/components/parameters/ClassGroupId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassGroupProgressDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak access token (Authorization Code + PKCE in the frontend).
+
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ModuleId:
+      name: moduleId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SubmoduleId:
+      name: submoduleId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CodelabId:
+      name: codelabId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ClassGroupId:
+      name: classGroupId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: Validation failed; one entry per invalid field
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+          example:
+            - field: name
+              message: must not be blank
+    Unauthorized:
+      description: Missing or invalid access token
+    Forbidden:
+      description: The caller's role or membership does not allow this
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+          example:
+            - field: null
+              message: You do not have permission to perform this action
+    NotFound:
+      description: A referenced resource does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+          example:
+            - field: null
+              message: Resource not found
+    Conflict:
+      description: The request conflicts with the current state (e.g. email taken, class completed)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+          example:
+            - field: email
+              message: email already exists
+
+  schemas:
+
+    # ----------------------------------------------------------- shared
+    ErrorResponse:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          nullable: true
+          description: The invalid field, or null when the error is not about one field
+        message:
+          type: string
+    ErrorList:
+      type: array
+      items: { $ref: '#/components/schemas/ErrorResponse' }
+    NameRequest:
+      description: Used to create or rename a course, module or submodule.
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '.*\S.*'
+          description: Must contain at least one non-whitespace character.
+          example: Java Fundamentals
+
+    # ------------------------------------------------------------ users
+    Role:
+      type: string
+      enum: [STUDENT, COACH, ADMIN]
+    UserDto:
+      type: object
+      required: [id, displayName, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string, example: Bloom }
+        email: { type: string, format: email, example: bloom@alfea.be }
+        role: { $ref: '#/components/schemas/Role' }
+    UserSummaryDto:
+      description: A member as shown in lists (class overview, progress).
+      type: object
+      required: [id, displayName, email]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string, example: Stella }
+        email: { type: string, format: email, example: stella@alfea.be }
+    UpdateUserRequest:
+      type: object
+      required: [displayName, email]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 255 }
+        email: { type: string, format: email }
+
+    # ---------------------------------------------------------- content
+    CourseDto:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Java Fullstack }
+    ModuleDto:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Java Fundamentals }
+    CreateModuleRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255, pattern: '.*\S.*' }
+        courseId:
+          type: string
+          nullable: true
+          format: uuid
+          description: Optional course to link the new module to right away
+    SubmoduleDto:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Object-Oriented Programming }
+    CreateSubmoduleRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255, pattern: '.*\S.*' }
+        moduleId:
+          type: string
+          nullable: true
+          format: uuid
+          description: Optional module to link the new submodule to right away
+    CodelabDto:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Polymorphism }
+        description:
+          type: string
+          nullable: true
+          example: Build a shape hierarchy and compute areas.
+    CodelabDetailDto:
+      allOf:
+        - $ref: '#/components/schemas/CodelabDto'
+        - type: object
+          required: [status]
+          properties:
+            status:
+              description: The caller's status; null for a coach
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/ProgressStatus'
+    CreateCodelabRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255, pattern: '.*\S.*' }
+        description: { type: string, nullable: true, maxLength: 5000 }
+        submoduleId:
+          type: string
+          nullable: true
+          format: uuid
+          description: Optional submodule to link the new codelab to right away
+    UpdateCodelabRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255, pattern: '.*\S.*' }
+        description: { type: string, nullable: true, maxLength: 5000 }
+    CommentDto:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 5000, example: Ask Faragonda about interfaces. }
+
+    CourseContentDto:
+      type: object
+      required: [id, name, percentageDone, modules]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        percentageDone: { type: integer, minimum: 0, maximum: 100, nullable: true, description: 'Percent DONE; null for a coach' }
+        modules:
+          type: array
+          items: { $ref: '#/components/schemas/ModuleContentDto' }
+    ModuleContentDto:
+      type: object
+      required: [id, name, percentageDone, submodules]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        percentageDone: { type: integer, minimum: 0, maximum: 100, nullable: true, description: 'Percent DONE; null for a coach' }
+        submodules:
+          type: array
+          items: { $ref: '#/components/schemas/SubmoduleContentDto' }
+    SubmoduleContentDto:
+      type: object
+      required: [id, name, percentageDone, codelabs]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        percentageDone: { type: integer, minimum: 0, maximum: 100, nullable: true, description: 'Percent DONE; null for a coach' }
+        codelabs:
+          type: array
+          items: { $ref: '#/components/schemas/CodelabContentDto' }
+    CodelabContentDto:
+      type: object
+      required: [id, name, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status:
+          description: The caller's status; null for a coach
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ProgressStatus'
+
+    # --------------------------------------------------------- progress
+    ProgressStatus:
+      type: string
+      enum: [NOT_STARTED, BUSY, FEEDBACK_NEEDED, STUCK, TESTING, REFACTORING, DONE]
+      description: Only DONE counts as completed (domain rules §6).
+    Percentage:
+      type: integer
+      minimum: 0
+      maximum: 100
+      description: Whole percent of distinct codelabs with status DONE.
+    CodelabProgressUpdate:
+      type: object
+      required: [codelabId, status]
+      properties:
+        codelabId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ProgressStatus' }
+    ModulePercentageDto:
+      type: object
+      required: [moduleId, percentageDone]
+      properties:
+        moduleId: { type: string, format: uuid }
+        percentageDone: { $ref: '#/components/schemas/Percentage' }
+    StudentModuleProgressDto:
+      type: object
+      required: [student, percentageDone, modules]
+      properties:
+        student: { $ref: '#/components/schemas/UserSummaryDto' }
+        percentageDone:
+          $ref: '#/components/schemas/Percentage'
+        modules:
+          type: array
+          items: { $ref: '#/components/schemas/ModulePercentageDto' }
+    ClassGroupProgressDto:
+      type: object
+      required: [classGroupId, fromSnapshot, modules, students]
+      properties:
+        classGroupId: { type: string, format: uuid }
+        fromSnapshot:
+          type: boolean
+          description: true when the class is completed and these numbers come from its snapshot
+        modules:
+          description: The columns; the modules of the course (or of the snapshot), in order
+          type: array
+          items: { $ref: '#/components/schemas/ModuleDto' }
+        students:
+          type: array
+          items: { $ref: '#/components/schemas/StudentModuleProgressDto' }
+    StudentProgressDto:
+      type: object
+      required: [student, courses]
+      properties:
+        student: { $ref: '#/components/schemas/UserSummaryDto' }
+        courses:
+          type: array
+          items:
+            type: object
+            required: [course, percentageDone]
+            properties:
+              course: { $ref: '#/components/schemas/CourseDto' }
+              percentageDone: { $ref: '#/components/schemas/Percentage' }
+
+    # ---------------------------------------------------------- classes
+    ClassGroupDto:
+      type: object
+      required: [id, name, course, completed]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: JAVA_2026_09 }
+        course:
+          description: The linked course, or null when none is linked yet
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/CourseDto'
+        completed: { type: boolean }
+    ClassGroupOverviewDto:
+      allOf:
+        - $ref: '#/components/schemas/ClassGroupDto'
+        - type: object
+          required: [coaches, students]
+          properties:
+            coaches:
+              type: array
+              items: { $ref: '#/components/schemas/UserSummaryDto' }
+            students:
+              type: array
+              items: { $ref: '#/components/schemas/UserSummaryDto' }
+    CreateClassGroupRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          pattern: '^[A-Z]+_[0-9]{4}_(0[1-9]|1[0-2])$'
+          description: <TOPIC>_YYYY_MM
+          example: JAVA_2026_09
+        courseId:
+          type: string
+          nullable: true
+          format: uuid
+          description: Optional course to link right away (the normal flow, domain rules §4)
+    LinkCourseRequest:
+      type: object
+      required: [courseId]
+      properties:
+        courseId: { type: string, format: uuid }
