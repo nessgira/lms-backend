@@ -29,6 +29,7 @@ servers:
   - url: http://localhost:4010
     description: Local mock (Prism)
 security:
+  - keycloak: []
   - bearerAuth: []
 
 tags:
@@ -61,19 +62,15 @@ paths:
       tags: [Users]
       operationId: provisionCurrentUser
       summary: Get-or-create the caller's account from the token (not a login)
-      description: Called by the frontend once after every Keycloak login. Display name, email and role come from the token.
+      description: |
+        Called by the frontend once after every Keycloak login. Display name, email and role come
+        from the token. Always 200, whether the user already existed or was just created: the
+        caller only needs the profile.
       x-status: implemented
       x-stories: [ACC-1, ACC-2, COA-1]
       responses:
         '200':
-          description: The user already existed
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/UserDto' }
-        '201':
-          description: The user was created
-          headers:
-            Location: { schema: { type: string }, example: /api/users/me }
+          description: The caller's profile (existing or just created)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserDto' }
@@ -896,11 +893,22 @@ paths:
 
 components:
   securitySchemes:
+    keycloak:
+      type: oauth2
+      description: |
+        Log in with Keycloak (Authorization Code + PKCE), the same flow as the Angular app.
+        In Swagger UI: Authorize -> keycloak -> Authorize, then log in on the Keycloak page.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://keycloak.switchfully.com/realms/endproject-winx/protocol/openid-connect/auth
+          tokenUrl: https://keycloak.switchfully.com/realms/endproject-winx/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Keycloak access token (Authorization Code + PKCE in the frontend).
+      description: A Keycloak access token pasted by hand (e.g. copied from the Angular app).
 
   parameters:
     UserId:
@@ -1023,7 +1031,7 @@ components:
       type: object
       required: [displayName, email]
       properties:
-        displayName: { type: string, minLength: 1, maxLength: 255 }
+        displayName: { type: string, minLength: 1, maxLength: 255, pattern: '.*\S.*' }
         email: { type: string, format: email }
 
     # ---------------------------------------------------------- content
