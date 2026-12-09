@@ -2,6 +2,7 @@ package be.winx.lms_backend.module.api;
 
 import be.winx.lms_backend.module.api.dto.ModuleDto;
 import be.winx.lms_backend.module.domain.requests.CreateModuleRequest;
+import be.winx.lms_backend.module.domain.requests.UpdateModuleRequest;
 import be.winx.lms_backend.module.service.ModuleService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -13,6 +14,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Modules as standalone items: the coach's module library.
@@ -47,5 +49,20 @@ public class ModuleController {
         return moduleService.getAllModules().stream()
                 .map(moduleMapper::toDto)
                 .toList();
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('COACH')")
+    public ModuleDto getModule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        log.info("GET /api/modules/{} called by keycloakId={}", id, jwt.getSubject());
+        return moduleMapper.toDto(moduleService.getModule(id));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('COACH')")
+    public ModuleDto updateModule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                  @RequestBody @Valid UpdateModuleRequest request) {
+        log.info("PUT /api/modules/{} called by keycloakId={}", id, jwt.getSubject());
+        return moduleMapper.toDto(moduleService.renameModule(id, request.name()));
     }
 }

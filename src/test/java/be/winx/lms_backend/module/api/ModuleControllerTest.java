@@ -11,10 +11,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.UUID;
+
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -63,6 +64,54 @@ class ModuleControllerTest {
         mockMvc.perform(get("/api/modules")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
                 .andExpect(status().isForbidden());
+
+        verifyNoInteractions(moduleService);
+    }
+
+    @Test
+    void getModule_asStudent_returns403() throws Exception {
+        mockMvc.perform(get("/api/modules/{id}", UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(moduleService);
+    }
+
+    @Test
+    void updateModule_asStudent_returns403() throws Exception {
+        mockMvc.perform(put("/api/modules/{id}", UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(moduleService);
+    }
+
+    @Test
+    void updateModule_withBlankName_returns400() throws Exception {
+        mockMvc.perform(put("/api/modules/{id}", UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "   "}
+                                """))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        jsonPath("$[0].field").value("name"));
+
+        verifyNoInteractions(moduleService);
+    }
+
+    @Test
+    void updateModule_withNameLongerThan255Characters_returns400() throws Exception {
+        mockMvc.perform(put("/api/modules/{id}", UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"" + "a".repeat(256) + "\"}"))
+                .andExpectAll(
+                        status().isBadRequest(),
+                        jsonPath("$[0].field").value("name"));
 
         verifyNoInteractions(moduleService);
     }
