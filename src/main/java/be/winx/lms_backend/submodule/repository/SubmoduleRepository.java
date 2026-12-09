@@ -1,0 +1,21 @@
+package be.winx.lms_backend.submodule.repository;
+
+import be.winx.lms_backend.submodule.domain.Submodule;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface SubmoduleRepository extends JpaRepository<Submodule, UUID> {
+
+    List<Submodule> findAllByOrderByNameAsc();
+
+    @Query("""
+            select ms.submodule
+            from ModuleSubmodule ms
+            where ms.module.id = :moduleId
+            order by ms.position
+            """)
+    List<Submodule> findAllByModuleIdOrderByPosition(UUID moduleId);
+}

@@ -15,6 +15,10 @@ public class NotFoundException extends RuntimeException {
         return new NotFoundException("Module with Id " + moduleId + " not found.");
     }
 
+    public static NotFoundException submoduleNotFound(UUID submoduleId) {
+        return new NotFoundException("Submodule with Id " + submoduleId + " not found.");
+    }
+
     public static NotFoundException courseNotFound(UUID courseId) {
         return new NotFoundException("Course with Id " + courseId + " not found");
     }
