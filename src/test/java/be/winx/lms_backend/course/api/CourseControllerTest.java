@@ -1,6 +1,7 @@
 package be.winx.lms_backend.course.api;
 
 import be.winx.lms_backend.common.config.SecurityConfig;
+import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.course.service.CourseService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,8 +23,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CourseController.class)
-@Import({SecurityConfig.class, CourseMapper.class})
+@Import({SecurityConfig.class, CourseMapper.class, CurrentUser.class})
 class CourseControllerTest {
+
+    private static final String KEYCLOAK_ID = UUID.randomUUID().toString();
 
     private static final String VALID_BODY = """
             {"name": "Java Fundamentals"}
@@ -38,7 +41,7 @@ class CourseControllerTest {
     @Test
     void createCourse_asStudent_returns403() throws Exception {
         mockMvc.perform(post("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
                 .andExpect(status().isForbidden());
@@ -49,7 +52,7 @@ class CourseControllerTest {
     @Test
     void createCourse_asAdmin_returns403() throws Exception {
         mockMvc.perform(post("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
                 .andExpect(status().isForbidden());
@@ -60,7 +63,7 @@ class CourseControllerTest {
     @Test
     void createCourse_withBlankName_returns400() throws Exception {
         mockMvc.perform(post("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "   "}
@@ -75,7 +78,7 @@ class CourseControllerTest {
     @Test
     void createCourse_withNameLongerThan255Characters_returns400() throws Exception {
         mockMvc.perform(post("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\": \"" + "a".repeat(256) + "\"}"))
                 .andExpectAll(
@@ -90,7 +93,7 @@ class CourseControllerTest {
         when(courseService.getCourses()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
                 .andExpect(status().isOk());
     }
 
@@ -99,14 +102,14 @@ class CourseControllerTest {
         when(courseService.getCourses()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/courses")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH"))))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_COACH"))))
                 .andExpect(status().isOk());
     }
 
     @Test
     void updateCourse_asStudent_returns403() throws Exception {
         mockMvc.perform(put("/api/courses/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
                 .andExpect(status().isForbidden());
@@ -117,7 +120,7 @@ class CourseControllerTest {
     @Test
     void updateCourse_withBlankName_returns400() throws Exception {
         mockMvc.perform(put("/api/courses/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name": "   "}
@@ -132,12 +135,23 @@ class CourseControllerTest {
     @Test
     void updateCourse_withNameLongerThan255Characters_returns400() throws Exception {
         mockMvc.perform(put("/api/courses/{id}", UUID.randomUUID())
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_COACH")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\": \"" + "a".repeat(256) + "\"}"))
                 .andExpectAll(
                         status().isBadRequest(),
                         jsonPath("$[0].field").value("name"));
+
+        verifyNoInteractions(courseService);
+    }
+
+    @Test
+    void getCourseContent_notImplementedYet_returns501() throws Exception {
+        mockMvc.perform(get("/api/courses/{id}/content", UUID.randomUUID())
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpectAll(
+                        status().isNotImplemented(),
+                        jsonPath("$[0].message").value("Operation getCourseContent is in the API contract but not implemented yet."));
 
         verifyNoInteractions(courseService);
     }
