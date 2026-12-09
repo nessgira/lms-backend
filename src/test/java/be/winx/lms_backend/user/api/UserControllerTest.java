@@ -89,7 +89,7 @@ class UserControllerTest {
                         .subject(keycloakId.toString()))))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing fields in the access token.")
+                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing fields in the access token.")
                 );
     }
 
@@ -102,7 +102,7 @@ class UserControllerTest {
                 .claim("realm_access", Map.of("roles", List.of("invalid"))))))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing valid role.")
+                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing valid role.")
                 );
     }
 
@@ -135,7 +135,7 @@ class UserControllerTest {
                 .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing a display name in the access token.")
+                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing a display name in the access token.")
                 );
 
         verifyNoInteractions(userService);

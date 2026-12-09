@@ -95,7 +95,7 @@ class ClassGroupControllerTest {
                 .andExpectAll(
                         status().isConflict(),
                         content().contentType(MediaType.APPLICATION_JSON),
-                        jsonPath("$.message").value("A class-group with name " + nameDuplicate + " already exists.")
+                        jsonPath("$[0].message").value("A class-group with name " + nameDuplicate + " already exists.")
                 );
 
         verify(classGroupService).createClassGroup(any(), any());
