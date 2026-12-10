@@ -6,14 +6,13 @@ import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
-import be.winx.lms_backend.user.repository.UserRepository;
+import be.winx.lms_backend.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,7 +26,7 @@ class ClassGroupServiceTest {
     private ClassGroupRepository classGroupRepository;
 
     @Mock
-    private UserRepository userRepository;
+    private UserService userService;
 
     @InjectMocks
     private ClassGroupService classGroupService;
@@ -35,8 +34,8 @@ class ClassGroupServiceTest {
     @Test
     void createClassGroup_whenDuplicateName_throwsForbiddenException() {
         UUID coachKeycloakId = UUID.randomUUID();
-        when(userRepository.findByKeycloakId(eq(coachKeycloakId)))
-                .thenReturn(Optional.of(new User(coachKeycloakId, "Test Coach", "coach@test.test", Role.COACH)));
+        when(userService.getUserByKeycloakId(coachKeycloakId))
+                .thenReturn(new User(coachKeycloakId, "Test Coach", "coach@test.test", Role.COACH));
         String duplicateName = "JAVAFIN_2026_09";
         when(classGroupRepository.existsByName(eq(duplicateName)))
                 .thenReturn(true);
@@ -49,8 +48,8 @@ class ClassGroupServiceTest {
     @Test
     void createClassGroup_whenUserIsNotACoach_throwsForbiddenException() {
         UUID studentKeycloakId = UUID.randomUUID();
-        when(userRepository.findByKeycloakId(eq(studentKeycloakId)))
-                .thenReturn(Optional.of(new User(studentKeycloakId, "Test Student", "student@test.test", Role.STUDENT)));
+        when(userService.getUserByKeycloakId(studentKeycloakId))
+                .thenReturn(new User(studentKeycloakId, "Test Student", "student@test.test", Role.STUDENT));
 
         assertThatThrownBy(() -> classGroupService.createClassGroup(studentKeycloakId, new CreateClassGroupRequest("JAVAFIN_2026_09")))
                 .isInstanceOf(ForbiddenException.class)
