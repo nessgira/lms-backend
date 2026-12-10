@@ -19,6 +19,10 @@ public class NotFoundException extends RuntimeException {
         return new NotFoundException("Submodule with Id " + submoduleId + " not found.");
     }
 
+    public static NotFoundException codelabNotFound(UUID codelabId) {
+        return new NotFoundException("Codelab with Id " + codelabId + " not found.");
+    }
+
     public static NotFoundException courseNotFound(UUID courseId) {
         return new NotFoundException("Course with Id " + courseId + " not found");
     }
