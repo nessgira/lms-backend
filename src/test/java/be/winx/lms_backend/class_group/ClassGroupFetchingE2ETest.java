@@ -7,6 +7,7 @@ import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -29,8 +30,17 @@ public class ClassGroupFetchingE2ETest extends E2ETestBase {
     @Autowired
     private UserRepository userRepository;
 
+    @BeforeEach
+    void setUp() {
+        cleanDatabase();
+    }
+
     @AfterEach
-    void cleanDatabase() {
+    void tearDown() {
+        cleanDatabase();
+    }
+
+    private void cleanDatabase() {
         classGroupRepository.deleteAll();
         userRepository.deleteAll();
     }

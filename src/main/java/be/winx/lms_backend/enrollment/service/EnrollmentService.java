@@ -50,7 +50,7 @@ public class EnrollmentService {
 
         Enrollment createdEnrollment = enrollmentRepository.save(new Enrollment(student, classGroup));
 
-        log.info("New ClassGroupEnrollment {} created", createdEnrollment.getId());
+        log.info("New Enrollment {} created", createdEnrollment.getId());
 
         return createdEnrollment;
     }

@@ -10,6 +10,7 @@ import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -34,8 +35,17 @@ public class EnrollmentCreationE2ETest extends E2ETestBase {
     @Autowired
     private EnrollmentRepository enrollmentRepository;
 
+    @BeforeEach
+    void setUp() {
+        cleanDatabase();
+    }
+
     @AfterEach
-    void cleanDatabase() {
+    void tearDown() {
+        cleanDatabase();
+    }
+
+    private void cleanDatabase() {
         enrollmentRepository.deleteAll();
         classGroupRepository.deleteAll();
         userRepository.deleteAll();
