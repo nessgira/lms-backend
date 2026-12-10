@@ -111,7 +111,7 @@ class ClassGroupControllerTest {
                 .andExpectAll(
                         status().isConflict(),
                         content().contentType(MediaType.APPLICATION_JSON),
-                        jsonPath("$.message").value("A class-group with name " + nameDuplicate + " already exists.")
+                        jsonPath("$[0].message").value("A class-group with name " + nameDuplicate + " already exists.")
                 );
 
         verify(classGroupService).createClassGroup(any(), any());
@@ -166,7 +166,7 @@ class ClassGroupControllerTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("Not a member of this class group.")
+                        jsonPath("$[0].message").value("Not a member of this class group.")
                 );
     }
 
@@ -183,7 +183,7 @@ class ClassGroupControllerTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpectAll(
                         status().isNotFound(),
-                        jsonPath("$.message").value("ClassGroup with Id " + classGroupId + " not found.")
+                        jsonPath("$[0].message").value("ClassGroup with Id " + classGroupId + " not found.")
                 );
     }
 }
