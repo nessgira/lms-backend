@@ -50,10 +50,22 @@ class GlobalExceptionHandlerTest {
     void givenNotFoundException_whenHandled_thenReturns404WithMessage() {
         NotFoundException ex = NotFoundException.courseNotFound(UUID.randomUUID());
 
-        ResponseEntity<ErrorResponse> response = handler.handleNotFound(ex);
+        ResponseEntity<List<ErrorResponse>> response = handler.handleNotFound(ex);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        assertEquals(new ErrorResponse(null, ex.getMessage()), response.getBody());
+        assertEquals(List.of(new ErrorResponse(null, ex.getMessage())), response.getBody());
+    }
+
+    @Test
+    @DisplayName("NotImplementedException returns 501 with its message")
+    void givenNotImplementedException_whenHandled_thenReturns501WithMessage() {
+        NotImplementedException ex = new NotImplementedException("getCourseContent");
+
+        ResponseEntity<List<ErrorResponse>> response = handler.handleNotImplemented(ex);
+
+        assertEquals(HttpStatus.NOT_IMPLEMENTED, response.getStatusCode());
+        assertEquals(List.of(new ErrorResponse(null,
+                "Operation getCourseContent is in the API contract but not implemented yet.")), response.getBody());
     }
 
     @Test

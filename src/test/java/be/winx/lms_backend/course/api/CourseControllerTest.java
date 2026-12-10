@@ -144,4 +144,15 @@ class CourseControllerTest {
 
         verifyNoInteractions(courseService);
     }
+
+    @Test
+    void getCourseContent_notImplementedYet_returns501() throws Exception {
+        mockMvc.perform(get("/api/courses/{id}/content", UUID.randomUUID())
+                        .with(jwt().jwt(j -> j.subject(KEYCLOAK_ID)).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpectAll(
+                        status().isNotImplemented(),
+                        jsonPath("$[0].message").value("Operation getCourseContent is in the API contract but not implemented yet."));
+
+        verifyNoInteractions(courseService);
+    }
 }
