@@ -1,6 +1,7 @@
 package be.winx.lms_backend.class_group.api;
 
 import be.winx.lms_backend.class_group.api.dto.ClassGroupDto;
+import be.winx.lms_backend.class_group.api.dto.ClassGroupOverviewDto;
 import be.winx.lms_backend.class_group.domain.request.CreateClassGroupRequest;
 import be.winx.lms_backend.class_group.service.ClassGroupService;
 import jakarta.validation.Valid;
@@ -53,4 +54,17 @@ public class ClassGroupController {
                 .map(classGroupMapper::toDto)
                 .toList();
     }
+
+
+    @GetMapping(path = "/{classGroupId}", produces = "application/json")
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
+    @ResponseStatus(HttpStatus.OK)
+    public ClassGroupOverviewDto getClassGroupOverview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID classGroupId) {
+        log.info("GET /class-groups/{} called by keycloakId={}", classGroupId, jwt.getSubject());
+
+        // service does the "member of this class" check.
+        return classGroupMapper.toOverviewDto(classGroupService.getClassGroupOverview(keycloakIdOf(jwt), classGroupId));
+    }
+
+
 }

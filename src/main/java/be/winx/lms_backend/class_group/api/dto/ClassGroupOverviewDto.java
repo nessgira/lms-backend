@@ -1,9 +1,11 @@
 package be.winx.lms_backend.class_group.api.dto;
 
+import be.winx.lms_backend.class_group.api.ClassMemberDto;
+
 import java.util.List;
 import java.util.UUID;
 
-public record ClassOverviewDto(
+public record ClassGroupOverviewDto(
         UUID id,
         String name,
         List<ClassMemberDto> coaches,
