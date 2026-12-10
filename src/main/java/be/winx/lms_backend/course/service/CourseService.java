@@ -42,4 +42,14 @@ public class CourseService {
         log.info("getCourses called");
         return courseRepository.findAllByOrderByNameAsc();
     }
+
+    @Transactional
+    public Course renameCourse(UUID id, String name) {
+        log.info("renameCourse called for id={}", id);
+
+        Course course = this.getCourse(id);
+        course.rename(name);
+        log.info("Course {} renamed", id);
+        return course;
+    }
 }

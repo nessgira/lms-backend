@@ -58,6 +58,21 @@ public class ModuleService {
                 .orElseThrow(() -> NotFoundException.moduleNotFound(moduleId));
     }
 
+    /**
+     * Changes the name of a module. A module exists once (domain-rules §3),
+     * so the new name shows up in every course it is linked to.
+     */
+    @Transactional
+    public LearningModule renameModule(UUID moduleId, String name) {
+        log.info("renameModule called for moduleId {}", moduleId);
+
+        LearningModule module = getModule(moduleId);
+        module.rename(name);
+
+        log.info("Module {} renamed", moduleId);
+        return module;
+    }
+
     public List<LearningModule> getAllModules() {
         log.info("getAllModules called");
         return moduleRepository.findAllByOrderByNameAsc();
