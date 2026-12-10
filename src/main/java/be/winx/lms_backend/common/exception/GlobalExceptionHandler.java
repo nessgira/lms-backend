@@ -27,29 +27,29 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<List<ErrorResponse>> handleNotFound(NotFoundException ex) {
+    public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(List.of(new ErrorResponse(null, ex.getMessage())));
+                .body(new ErrorResponse(null, ex.getMessage()));
     }
 
     @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<List<ErrorResponse>> handleForbidden(ForbiddenException ex) {
+    public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(List.of(new ErrorResponse(null, ex.getMessage())));
+                .body(new ErrorResponse(null, ex.getMessage()));
     }
 
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<List<ErrorResponse>> handleConflict(ConflictException ex) {
+    public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(List.of(new ErrorResponse(null, ex.getMessage())));
+                .body(new ErrorResponse(null, ex.getMessage()));
     }
 
     //AI generated basic handling of common exceptions
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<List<ErrorResponse>> handleAccessDenied(AccessDeniedException ex) {
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         log.warn("Access denied: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(List.of(new ErrorResponse(null, "You do not have permission to perform this action")));
+                .body(new ErrorResponse(null, "You do not have permission to perform this action"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -76,13 +76,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<List<ErrorResponse>> handleNotFound(NoResourceFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(List.of(new ErrorResponse(null, "Resource not found")));
-    }
-
-    @ExceptionHandler(NotImplementedException.class)
-    public ResponseEntity<List<ErrorResponse>> handleNotImplemented(NotImplementedException ex) {
-        log.warn("Endpoint not implemented yet: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                .body(List.of(new ErrorResponse(null, ex.getMessage())));
     }
 
     @ExceptionHandler(Exception.class)
