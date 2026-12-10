@@ -26,7 +26,7 @@ public class Codelab {
     public Codelab(String name, String description, String url) {
         this.name = name;
         this.description = description;
-        this.url = url;
+        this.url = cleanUrl(url);
     }
 
     public UUID getId() {
@@ -42,6 +42,19 @@ public class Codelab {
     }
 
     public String getUrl() {
+        return url;
+    }
+
+    public void update(String name, String description, String url) {
+        this.name = name;
+        this.description = description;
+        this.url = cleanUrl(url);
+    }
+
+    private static String cleanUrl(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
         return url;
     }
 }

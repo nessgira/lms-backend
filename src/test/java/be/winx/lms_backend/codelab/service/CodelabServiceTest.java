@@ -85,4 +85,15 @@ class CodelabServiceTest {
 
         verifyNoInteractions(codelabRepository);
     }
+
+    @Test
+    void updateCodelab_whenCodelabDoesNotExist_throwsNotFoundException() {
+        UUID codelabId = UUID.randomUUID();
+        when(codelabRepository.findById(codelabId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> codelabService.updateCodelab(
+                codelabId, "Create a record", "Learn how to create a record.", null))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining(codelabId.toString());
+    }
 }
