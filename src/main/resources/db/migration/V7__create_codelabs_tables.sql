@@ -3,7 +3,7 @@ CREATE TABLE codelabs
     id   UUID PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     description VARCHAR(1000) NOT NULL,
-    url VARCHAR(255) NOT NULL
+    url VARCHAR(255)
 );
 
 CREATE TABLE submodule_codelabs

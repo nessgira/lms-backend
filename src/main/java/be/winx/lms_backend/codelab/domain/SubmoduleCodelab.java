@@ -1,6 +1,5 @@
 package be.winx.lms_backend.codelab.domain;
 
-import be.winx.lms_backend.submodule.domain.ModuleSubmoduleId;
 import be.winx.lms_backend.submodule.domain.Submodule;
 import jakarta.persistence.*;
 
@@ -9,7 +8,7 @@ import jakarta.persistence.*;
 public class SubmoduleCodelab {
 
     @EmbeddedId
-    private ModuleSubmoduleId id;
+    private SubmoduleCodelabId id;
 
     @MapsId("submoduleId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -24,16 +23,17 @@ public class SubmoduleCodelab {
     @Column(nullable = false)
     private int position;
 
-    public SubmoduleCodelab() {
+    protected SubmoduleCodelab() {
     }
 
     public SubmoduleCodelab(Submodule submodule, Codelab codelab, int position) {
+        this.id = new SubmoduleCodelabId(submodule.getId(), codelab.getId());
         this.submodule = submodule;
         this.codelab = codelab;
         this.position = position;
     }
 
-    public ModuleSubmoduleId getId() {
+    public SubmoduleCodelabId getId() {
         return id;
     }
 

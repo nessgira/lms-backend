@@ -30,9 +30,8 @@ public class SubmoduleCodelabController {
 
     @GetMapping
     @PreAuthorize("hasRole('COACH')")
-    @ResponseStatus
-    public List<CodelabDto> createCodelab(@AuthenticationPrincipal Jwt jwt,
-                                          @PathVariable UUID submoduleId) {
+    public List<CodelabDto> getCodelabForSubmodule(@AuthenticationPrincipal Jwt jwt,
+                                                   @PathVariable UUID submoduleId) {
         log.info("/api/submodules/{}/codelabs is called by keycloakId={}", submoduleId, jwt.getSubject());
         return codelabMapper.toDto(codelabService.getCodelabsForSubmodule(submoduleId));
     }

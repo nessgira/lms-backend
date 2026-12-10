@@ -1,7 +1,6 @@
 package be.winx.lms_backend.codelab.api;
 
 import be.winx.lms_backend.codelab.api.dto.CodelabDto;
-import be.winx.lms_backend.codelab.domain.Codelab;
 import be.winx.lms_backend.codelab.domain.requests.CreateCodelabRequest;
 import be.winx.lms_backend.codelab.service.CodelabService;
 import jakarta.validation.Valid;

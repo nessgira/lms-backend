@@ -75,7 +75,6 @@ public class CodelabService {
         return codelabRepository.findAllByOrderByNameAsc();
     }
 
-    @Transactional
     public List<Codelab> getCodelabsForSubmodule(UUID submoduleId) {
         log.info("getCodelabsForSubmodule called for submoduleId {}", submoduleId);
 
