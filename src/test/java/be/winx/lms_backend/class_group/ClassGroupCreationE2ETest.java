@@ -7,6 +7,7 @@ import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -27,6 +28,12 @@ public class ClassGroupCreationE2ETest extends E2ETestBase {
 
     @Autowired
     private UserRepository userRepository;
+
+    @AfterEach
+    void cleanDatabase() {
+        classGroupRepository.deleteAll();
+        userRepository.deleteAll();
+    }
 
     @Test
     void coach_canCreateClassGroup() throws Exception {
