@@ -2,6 +2,7 @@ package be.winx.lms_backend.class_group.api;
 
 import be.winx.lms_backend.class_group.api.dto.ClassGroupDto;
 import be.winx.lms_backend.class_group.api.dto.ClassGroupOverviewDto;
+import be.winx.lms_backend.class_group.api.dto.ClassMemberDto;
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.service.ClassGroupOverview;
 import be.winx.lms_backend.user.domain.User;
