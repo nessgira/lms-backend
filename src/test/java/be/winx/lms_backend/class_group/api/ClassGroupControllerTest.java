@@ -3,6 +3,8 @@ package be.winx.lms_backend.class_group.api;
 import be.winx.lms_backend.class_group.service.ClassGroupService;
 import be.winx.lms_backend.common.config.SecurityConfig;
 import be.winx.lms_backend.common.exception.ConflictException;
+import be.winx.lms_backend.common.exception.ForbiddenException;
+import be.winx.lms_backend.common.exception.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -16,8 +18,10 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -107,7 +111,7 @@ class ClassGroupControllerTest {
                 .andExpectAll(
                         status().isConflict(),
                         content().contentType(MediaType.APPLICATION_JSON),
-                        jsonPath("$[0].message").value("A class-group with name " + nameDuplicate + " already exists.")
+                        jsonPath("$.message").value("A class-group with name " + nameDuplicate + " already exists.")
                 );
 
         verify(classGroupService).createClassGroup(any(), any());
@@ -126,5 +130,60 @@ class ClassGroupControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(classGroupService);
+    }
+
+    @Test
+    void getClassGroupOverview_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", UUID.randomUUID())
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(classGroupService);
+    }
+
+    @Test
+    void getClassGroupOverview_asAdmin_returns403() throws Exception {
+        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", UUID.randomUUID())
+                        .with(jwt()
+                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(classGroupService);
+    }
+
+    @Test
+    void getClassGroupOverview_whenNotAMember_returns403() throws Exception {
+        UUID classGroupId = UUID.randomUUID();
+        when(classGroupService.getClassGroupOverview(any(), eq(classGroupId)))
+                .thenThrow(new ForbiddenException("Not a member of this class group."));
+
+        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", classGroupId)
+                        .with(jwt()
+                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isForbidden(),
+                        jsonPath("$.message").value("Not a member of this class group.")
+                );
+    }
+
+    @Test
+    void getClassGroupOverview_whenClassGroupDoesNotExist_returns404() throws Exception {
+        UUID classGroupId = UUID.randomUUID();
+        when(classGroupService.getClassGroupOverview(any(), eq(classGroupId)))
+                .thenThrow(NotFoundException.classGroupNotFound(classGroupId));
+
+        mockMvc.perform(get(CLASS_GROUPS_URI + "/{classGroupId}", classGroupId)
+                        .with(jwt()
+                                .jwt(token -> token.subject(UUID.randomUUID().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_COACH")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpectAll(
+                        status().isNotFound(),
+                        jsonPath("$.message").value("ClassGroup with Id " + classGroupId + " not found.")
+                );
     }
 }
