@@ -24,6 +24,10 @@ public class NotFoundException extends RuntimeException {
     }
 
     public static NotFoundException courseNotFound(UUID courseId) {
-        return new NotFoundException("Course with Id " + courseId + " not found");
+        return new NotFoundException("Course with Id " + courseId + " not found.");
+    }
+
+    public static NotFoundException classGroupNotFound(UUID classGroupId) {
+        return new NotFoundException("ClassGroup with Id " + classGroupId + " not found.");
     }
 }

@@ -24,7 +24,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(ClassGroupController.class)
 @Import({SecurityConfig.class, ClassGroupMapper.class})
 class ClassGroupControllerTest {
-    private static final String CLIENT_ID = "test-client";
+    private static final String CLASS_GROUPS_URI = "/api/class-groups";
+    private static final String VALID_CLASS_GROUP_REQUEST_BODY = """
+            {
+                "name": "JAVAFIN_2026_09"
+            }
+            """;
 
     @Autowired
     private MockMvc mockMvc;
@@ -33,18 +38,25 @@ class ClassGroupControllerTest {
     private ClassGroupService classGroupService;
 
     @Test
+    void createClassGroup_withoutToken_returns401() throws Exception {
+        mockMvc.perform(post(CLASS_GROUPS_URI)
+                        .accept(MediaType.APPLICATION_JSON)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_CLASS_GROUP_REQUEST_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(classGroupService);
+    }
+
+    @Test
     void createClassGroup_asStudent_returns403() throws Exception {
-        mockMvc.perform(post("/api/class-groups")
+        mockMvc.perform(post(CLASS_GROUPS_URI)
                         .with(jwt()
                                 .jwt(token -> token.subject(UUID.randomUUID().toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
                         .accept(MediaType.APPLICATION_JSON)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                    "name": "JAVAFIN_2026_09"
-                                }
-                                """))
+                        .content(VALID_CLASS_GROUP_REQUEST_BODY))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(classGroupService);
@@ -52,7 +64,7 @@ class ClassGroupControllerTest {
 
     @Test
     void createClassGroup_withInvalidName_returns400() throws Exception {
-        mockMvc.perform(post("/api/class-groups")
+        mockMvc.perform(post(CLASS_GROUPS_URI)
                         .with(jwt()
                                 .jwt(token -> token.subject(UUID.randomUUID().toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_COACH")))
@@ -81,7 +93,7 @@ class ClassGroupControllerTest {
         when(classGroupService.createClassGroup(any(), any()))
                 .thenThrow(new ConflictException("A class-group with name " + nameDuplicate + " already exists."));
 
-        mockMvc.perform(post("/api/class-groups")
+        mockMvc.perform(post(CLASS_GROUPS_URI)
                         .with(jwt()
                                 .jwt(token -> token.subject(UUID.randomUUID().toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_COACH")))
@@ -103,7 +115,7 @@ class ClassGroupControllerTest {
 
     @Test
     void createClassGroup_withoutAuthentication_returns401() throws Exception {
-        mockMvc.perform(post("/api/class-groups")
+        mockMvc.perform(post(CLASS_GROUPS_URI)
                         .accept(MediaType.APPLICATION_JSON)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
