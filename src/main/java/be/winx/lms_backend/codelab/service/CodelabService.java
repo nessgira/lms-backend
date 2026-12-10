@@ -64,7 +64,7 @@ public class CodelabService {
         log.info("Codelab {} linked to submodules {} at position {}", codelabId, submoduleId, position);
     }
 
-    private Codelab getCodelab(UUID codelabId) {
+    public Codelab getCodelab(UUID codelabId) {
         log.info("getCodelab called for codelabId {}", codelabId);
         return codelabRepository.findById(codelabId)
                 .orElseThrow(() -> NotFoundException.codelabNotFound(codelabId));
@@ -91,5 +91,15 @@ public class CodelabService {
         getCodelab(codelabId);
 
         submoduleCodelabRepository.deleteById(new SubmoduleCodelabId(submoduleId, codelabId));
+    }
+
+    @Transactional
+    public Codelab updateCodelab(UUID codelabId, String name, String description, String url) {
+        log.info("updateCodelab called for codelabId {}", codelabId);
+        Codelab codelab = getCodelab(codelabId);
+        codelab.update(name, description, url);
+
+        log.info("Codelab {} updated", codelabId);
+        return codelab;
     }
 }
