@@ -83,4 +83,14 @@ class ModuleServiceTest {
 
         verifyNoInteractions(moduleRepository);
     }
+
+    @Test
+    void renameModule_whenModuleDoesNotExist_throwsNotFoundException() {
+        UUID moduleId = UUID.randomUUID();
+        when(moduleRepository.findById(moduleId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> moduleService.renameModule(moduleId, "Java Advanced"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining(moduleId.toString());
+    }
 }

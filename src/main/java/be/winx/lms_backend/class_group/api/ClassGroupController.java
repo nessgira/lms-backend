@@ -12,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -41,12 +42,15 @@ public class ClassGroupController {
         return classGroupMapper.toDto(classGroupService.createClassGroup(keycloakIdOf(jwt), createClassGroupRequest));
     }
 
-    @PreAuthorize("hasRole('COACH' || 'STUDENT')")
-    @GetMapping(path = "{/id}")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ClassGroupOverviewDto getGroupClassOverview(@AuthenticationPrincipal Jwt jwt, @Valid @PathVariable UUID classGroupId) {
-        log.info("GET /class-groups/{} called by keycloakId={}", classGroupId, jwt.getSubject());
+    @GetMapping(produces = "application/json")
+    @PreAuthorize("hasRole('STUDENT')")
+    @ResponseStatus(HttpStatus.OK)
+    public List<ClassGroupDto> getAllClassGroups(@AuthenticationPrincipal Jwt jwt) {
+        log.info("GET /class-groups called by keycloakId={}", jwt.getSubject());
 
-        return classGroupMapper.toDto(classGroupService.getClassGroupOverview(keycloakIdOf(jwt), classGroupId));
+        return classGroupService.getAllClassGroups()
+                .stream()
+                .map(classGroupMapper::toDto)
+                .toList();
     }
 }

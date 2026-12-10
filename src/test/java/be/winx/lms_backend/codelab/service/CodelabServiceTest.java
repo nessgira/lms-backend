@@ -1,0 +1,99 @@
+package be.winx.lms_backend.codelab.service;
+
+import be.winx.lms_backend.codelab.domain.Codelab;
+import be.winx.lms_backend.codelab.domain.SubmoduleCodelabId;
+import be.winx.lms_backend.codelab.repository.CodelabRepository;
+import be.winx.lms_backend.codelab.repository.SubmoduleCodelabRepository;
+import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.submodule.domain.Submodule;
+import be.winx.lms_backend.submodule.service.SubmoduleService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class CodelabServiceTest {
+
+    @Mock
+    private CodelabRepository codelabRepository;
+
+    @Mock
+    private SubmoduleCodelabRepository submoduleCodelabRepository;
+
+    @Mock
+    private SubmoduleService submoduleService;
+
+    @InjectMocks
+    private CodelabService codelabService;
+
+    @Test
+    void createCodelab_withoutSubmodule_doesNotLinkTheCodelab() {
+        when(codelabRepository.save(any(Codelab.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        codelabService.createCodelab("Create a class", "Learn how to create a class.", null, null);
+
+        verifyNoInteractions(submoduleService, submoduleCodelabRepository);
+    }
+
+    @Test
+    void linkCodelabToSubmodule_whenAlreadyLinked_savesNothing() {
+        UUID submoduleId = UUID.randomUUID();
+        UUID codelabId = UUID.randomUUID();
+        when(submoduleService.getSubmodule(submoduleId)).thenReturn(new Submodule("Object-Oriented Programming"));
+        when(codelabRepository.findById(codelabId))
+                .thenReturn(Optional.of(new Codelab("Create a class", "Learn how to create a class.", null)));
+        when(submoduleCodelabRepository.existsById(new SubmoduleCodelabId(submoduleId, codelabId))).thenReturn(true);
+
+        codelabService.linkCodelabToSubmodule(submoduleId, codelabId);
+
+        verify(submoduleCodelabRepository, never()).save(any());
+    }
+
+    @Test
+    void linkCodelabToSubmodule_whenCodelabDoesNotExist_throwsNotFoundException() {
+        UUID submoduleId = UUID.randomUUID();
+        UUID codelabId = UUID.randomUUID();
+        when(submoduleService.getSubmodule(submoduleId)).thenReturn(new Submodule("Object-Oriented Programming"));
+        when(codelabRepository.findById(codelabId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> codelabService.linkCodelabToSubmodule(submoduleId, codelabId))
+                .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(submoduleCodelabRepository);
+    }
+
+    @Test
+    void getCodelabsForSubmodule_whenSubmoduleDoesNotExist_throwsNotFoundException() {
+        UUID submoduleId = UUID.randomUUID();
+        when(submoduleService.getSubmodule(submoduleId)).thenThrow(NotFoundException.submoduleNotFound(submoduleId));
+
+        assertThatThrownBy(() -> codelabService.getCodelabsForSubmodule(submoduleId))
+                .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(codelabRepository);
+    }
+
+    @Test
+    void updateCodelab_whenCodelabDoesNotExist_throwsNotFoundException() {
+        UUID codelabId = UUID.randomUUID();
+        when(codelabRepository.findById(codelabId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> codelabService.updateCodelab(
+                codelabId, "Create a record", "Learn how to create a record.", null))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining(codelabId.toString());
+    }
+}

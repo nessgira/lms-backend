@@ -18,6 +18,8 @@ class CreateClassGroupRequestTest {
     private static final String NOT_NULL_MESSAGE = "Name is a required field.";
     private static final String PATTERN_MESSAGE =
             "Name must follow the format <TOPIC>_YYYY_MM with uppercase letters, a 4-digit year, and a valid month (01-12).";
+    private static final String CHARACTER_LIMIT_MESSAGE = "Name can only be 255 characters at maximum.";
+
 
     private static ValidatorFactory factory;
     private static Validator validator;
@@ -42,7 +44,8 @@ class CreateClassGroupRequestTest {
             "JAVA_2025_01",
             "SPRING_2024_12",
             "WEBDEV_2026_10",
-            "A_0000_09"
+            "A_0000_09",
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA_2026_09"
     })
     void validName_hasNoViolations(String name) {
         assertThat(validate(name)).isEmpty();
@@ -86,6 +89,21 @@ class CreateClassGroupRequestTest {
                             .isEqualTo(PATTERN_MESSAGE);
                     assertThat(violation.getPropertyPath()).hasToString("name");
                     assertThat(violation.getInvalidValue()).isEqualTo(name);
+                });
+    }
+
+    @Test
+    void exceedingCharacterLimit_violatesSize() {
+        String classGroupNameEnding = "_2026_09";
+        String classGroupNameTooLong = "A".repeat(256 - classGroupNameEnding.length()) + classGroupNameEnding;
+
+        assertThat(validate(classGroupNameTooLong))
+                .singleElement()
+                .satisfies(violation -> {
+                    assertThat(violation.getMessage())
+                            .isEqualTo(CHARACTER_LIMIT_MESSAGE);
+                    assertThat(violation.getPropertyPath()).hasToString("name");
+                    assertThat(violation.getInvalidValue()).isEqualTo(classGroupNameTooLong);
                 });
     }
 }
