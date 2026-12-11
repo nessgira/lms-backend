@@ -17,8 +17,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -95,5 +97,41 @@ class EnrollmentServiceTest {
                 .hasMessage("You are already enrolled in classGroup with id=" + classGroupId +".");
 
         verifyNoMoreInteractions(enrollmentRepository);
+    }
+
+    @Test
+    void assertCanViewCourse_asCoach_isAllowedWithoutQuery() {
+        UUID keycloakId = UUID.randomUUID();
+        when(userService.getUserByKeycloakId(keycloakId))
+                .thenReturn(new User(keycloakId, "test", "test@test.test", Role.COACH));
+
+        assertThatCode(() -> enrollmentService.assertCanViewCourse(keycloakId, UUID.randomUUID()))
+                .doesNotThrowAnyException();
+
+        verifyNoInteractions(enrollmentRepository);
+    }
+
+    @Test
+    void assertCanViewCourse_asStudentNotInAClassOfTheCourse_throwsForbiddenException() {
+        UUID keycloakId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        when(userService.getUserByKeycloakId(keycloakId))
+                .thenReturn(new User(keycloakId, "test", "test@test.test", Role.STUDENT));
+        when(enrollmentRepository.existsByStudentIdAndClassGroupCourseId(any(), eq(courseId))).thenReturn(false);
+
+        assertThatThrownBy(() -> enrollmentService.assertCanViewCourse(keycloakId, courseId))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void assertCanViewCourse_asAdmin_throwsForbiddenException() {
+        UUID keycloakId = UUID.randomUUID();
+        when(userService.getUserByKeycloakId(keycloakId))
+                .thenReturn(new User(keycloakId, "test", "test@test.test", Role.ADMIN));
+
+        assertThatThrownBy(() -> enrollmentService.assertCanViewCourse(keycloakId, UUID.randomUUID()))
+                .isInstanceOf(ForbiddenException.class);
+
+        verifyNoInteractions(enrollmentRepository);
     }
 }

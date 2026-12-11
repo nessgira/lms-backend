@@ -5,6 +5,8 @@ import be.winx.lms_backend.codelab.domain.SubmoduleCodelabId;
 import be.winx.lms_backend.codelab.repository.CodelabRepository;
 import be.winx.lms_backend.codelab.repository.SubmoduleCodelabRepository;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.course.service.CourseService;
+import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.submodule.domain.Submodule;
 import be.winx.lms_backend.submodule.service.SubmoduleService;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,12 @@ class CodelabServiceTest {
 
     @Mock
     private SubmoduleService submoduleService;
+
+    @Mock
+    private CourseService courseService;
+
+    @Mock
+    private EnrollmentService enrollmentService;
 
     @InjectMocks
     private CodelabService codelabService;
@@ -84,6 +92,17 @@ class CodelabServiceTest {
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(codelabRepository);
+    }
+
+    @Test
+    void getCodelabsForCourse_whenCourseDoesNotExist_throwsNotFoundException() {
+        UUID courseId = UUID.randomUUID();
+        when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
+
+        assertThatThrownBy(() -> codelabService.getCodelabsForCourse(UUID.randomUUID(), courseId))
+                .isInstanceOf(NotFoundException.class);
+
+        verifyNoInteractions(enrollmentService, codelabRepository);
     }
 
     @Test
