@@ -7,6 +7,9 @@ import be.winx.lms_backend.module.domain.CourseModule;
 import be.winx.lms_backend.module.domain.LearningModule;
 import be.winx.lms_backend.module.repository.CourseModuleRepository;
 import be.winx.lms_backend.module.repository.ModuleRepository;
+import be.winx.lms_backend.user.domain.Role;
+import be.winx.lms_backend.user.domain.User;
+import be.winx.lms_backend.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -34,12 +37,16 @@ class ModuleRenameE2ETest extends E2ETestBase {
     @Autowired
     private CourseModuleRepository courseModuleRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @Test
     void coach_canRenameModule() throws Exception {
         Course course = courseRepository.save(new Course("Java"));
         LearningModule module = moduleRepository.save(new LearningModule("Java Fundamentals"));
         courseModuleRepository.save(new CourseModule(course, module, 0));
-        String coach = bearerTokenFor(UUID.randomUUID(), "coach");
+        User coachUser = userRepository.save(new User(UUID.randomUUID(), "Coach", "coach-" + UUID.randomUUID() + "@test.test", Role.COACH));
+        String coach = bearerTokenFor(coachUser.getKeycloakId(), "coach");
 
         mockMvc.perform(put("/api/modules/{id}", module.getId())
                         .header(HttpHeaders.AUTHORIZATION, coach)
