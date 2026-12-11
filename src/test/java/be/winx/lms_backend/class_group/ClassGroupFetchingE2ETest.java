@@ -13,7 +13,7 @@ import org.springframework.http.MediaType;
 
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -37,7 +37,7 @@ public class ClassGroupFetchingE2ETest extends E2ETestBase {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$[*].id", hasItems(first.getId().toString(), second.getId().toString())),
-                        jsonPath("$[*].name", hasItems(first.getName(), second.getName())));
+                        jsonPath("$[*].id", containsInAnyOrder(first.getId().toString(), second.getId().toString())),
+                        jsonPath("$[*].name", containsInAnyOrder(first.getName(), second.getName())));
     }
 }
