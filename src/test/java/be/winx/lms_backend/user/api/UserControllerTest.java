@@ -1,7 +1,6 @@
 package be.winx.lms_backend.user.api;
 
 import be.winx.lms_backend.common.config.SecurityConfig;
-import be.winx.lms_backend.common.security.CurrentUser;
 import be.winx.lms_backend.common.exception.BusinessException;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.user.domain.Role;
@@ -29,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
-@Import({SecurityConfig.class, UserMapper.class, CurrentUser.class})
+@Import({SecurityConfig.class, UserMapper.class})
 class UserControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -38,14 +37,14 @@ class UserControllerTest {
     private UserService userService;
 
     @Test
-    void provisionCurrentUser_withStudentRole_returns200WithoutLocation() throws Exception {
+    void provisionCurrentUser_withStudentRole_whenUserAlreadyExists_returns200() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        User existing = persistedUser(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
                         .claim("display_name", "Ada")
-                .claim("realm_access", Map.of("roles", List.of("student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"));
 
@@ -55,13 +54,13 @@ class UserControllerTest {
     @Test
     void provisionCurrentUser_withCoachRole_passesCoachToService() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        User existing = persistedUser(keycloakId, "Ada", "ada@example.com", Role.COACH);
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claim("display_name", "Ada")
-                .claim("realm_access", Map.of("roles", List.of("coach"))))))
+                        .claim("realm_access", Map.of("roles", List.of("coach"))))))
                 .andExpect(status().isOk());
 
         verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
@@ -70,13 +69,13 @@ class UserControllerTest {
     @Test
     void provisionCurrentUser_withCoachAndStudentRole_passesCoachToService() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        User existing = persistedUser(keycloakId, "Ada", "ada@example.com", Role.COACH);
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.COACH);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, false));
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claim("display_name", "Ada")
-                .claim("realm_access", Map.of("roles", List.of("coach", "student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("coach", "student"))))))
                 .andExpect(status().isOk());
 
         verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
@@ -100,11 +99,24 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                .claim("realm_access", Map.of("roles", List.of("invalid"))))))
+                        .claim("realm_access", Map.of("roles", List.of("invalid"))))))
                 .andExpectAll(
                         status().isForbidden(),
                         jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing valid role.")
                 );
+    }
+
+    @Test
+    void provisionCurrentUser_whenUserDoesNotExist_returns201() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
+        when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(existing, true));
+
+        mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
+                        .claim("display_name", "Ada")
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"));
     }
 
     @Test
@@ -120,7 +132,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                .claim("realm_access", Map.of("roles", List.of("student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpectAll(
                         status().isForbidden(),
                         jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing a display name in the access token.")
@@ -131,14 +143,14 @@ class UserControllerTest {
 
     private void provisionWithClaims(Map<String, Object> claims) throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        User user = persistedUser(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
+        User user = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         when(userService.provisionUser(any(), any(), any(), any())).thenReturn(new ProvisionResult(user, true));
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claims(c -> c.putAll(claims))
-                .claim("realm_access", Map.of("roles", List.of("student"))))))
-                .andExpect(status().isOk());
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
+                .andExpect(status().isCreated());
     }
 
     @Test
@@ -153,7 +165,7 @@ class UserControllerTest {
     void getCurrentUser_whenUserExists_returns200() throws Exception {
         UUID keycloakId = UUID.randomUUID();
         UUID id = UUID.randomUUID();
-        User existing = persistedUser(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
+        User existing = new User(keycloakId, "Ada", "ada@example.com", Role.STUDENT);
         ReflectionTestUtils.setField(existing, "id", id);
         when(userService.getUserByKeycloakId(keycloakId)).thenReturn(existing);
 
@@ -190,7 +202,7 @@ class UserControllerTest {
     @Test
     void updateCurrentUser_withValidBody_returns200WithUpdatedProfile() throws Exception {
         UUID keycloakId = UUID.randomUUID();
-        User updated = persistedUser(keycloakId, "Ada Lovelace", "new@example.com", Role.STUDENT);
+        User updated = new User(keycloakId, "Ada Lovelace", "new@example.com", Role.STUDENT);
         when(userService.updateProfile(keycloakId, "Ada Lovelace", "new@example.com")).thenReturn(updated);
 
         mockMvc.perform(put("/api/users/me")
@@ -216,8 +228,8 @@ class UserControllerTest {
                                 """))
                 .andExpectAll(
                         status().isBadRequest(),
-                        jsonPath("$[?(@.field == 'email')]").exists(),
-                        jsonPath("$[?(@.field == 'displayName')]").exists()
+                        jsonPath("$[?(@.field == 'email')].message").value("email is not valid"),
+                        jsonPath("$[?(@.field == 'displayName')].message").value("display name is required")
                 );
 
         verifyNoInteractions(userService);
@@ -250,15 +262,5 @@ class UserControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(userService);
-    }
-
-    /**
-     * A user as the repository returns it, with an id. Responses are validated against the
-     * contract, where {@code UserDto.id} is required.
-     */
-    private static User persistedUser(UUID keycloakId, String displayName, String email, Role role) {
-        User user = new User(keycloakId, displayName, email, role);
-        ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
-        return user;
     }
 }
