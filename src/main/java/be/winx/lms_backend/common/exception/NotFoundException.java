@@ -30,4 +30,8 @@ public class NotFoundException extends RuntimeException {
     public static NotFoundException classGroupNotFound(UUID classGroupId) {
         return new NotFoundException("ClassGroup with Id " + classGroupId + " not found.");
     }
+
+    public static NotFoundException postNotFound(UUID postId) {
+        return new NotFoundException("Post with Id " + postId + " not found.");
+    }
 }
