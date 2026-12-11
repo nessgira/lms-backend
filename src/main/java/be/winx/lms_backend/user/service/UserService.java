@@ -103,4 +103,11 @@ public class UserService {
             cause.addSuppressed(restoreFailure);
         }
     }
+
+    public User getUserById(UUID userId) {
+        log.info("getUserById called for userId={}", userId);
+
+        return userRepository.findById(userId)
+                .orElseThrow(() -> NotFoundException.userNotFound(userId));
+    }
 }
