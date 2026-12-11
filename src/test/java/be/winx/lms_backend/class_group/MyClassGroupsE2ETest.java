@@ -1,4 +1,4 @@
-package be.winx.lms_backend.enrollment;
+package be.winx.lms_backend.class_group;
 
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
@@ -39,7 +39,7 @@ class MyClassGroupsE2ETest extends E2ETestBase {
         classGroupRepository.save(new ClassGroup("DOTNET_2026_09", coach));
         enrollmentRepository.save(new Enrollment(student, enrolledClass));
 
-        mockMvc.perform(get("/api/users/me/class-groups")
+        mockMvc.perform(get("/api/class-groups/mine")
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(student.getKeycloakId(), "student"))
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpectAll(
