@@ -31,9 +31,11 @@ public class CourseModuleController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
     public List<ModuleDto> getModulesForCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID courseId) {
         log.info("GET /api/courses/{}/modules called by keycloakId={}", courseId, jwt.getSubject());
-        return moduleService.getModulesForCourse(courseId).stream()
+        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
+        return moduleService.getModulesForCourse(userKeycloakId, courseId).stream()
                 .map(moduleMapper::toDto)
                 .toList();
     }

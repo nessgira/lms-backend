@@ -3,6 +3,7 @@ package be.winx.lms_backend.module.service;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.service.CourseService;
+import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.module.domain.CourseModuleId;
 import be.winx.lms_backend.module.domain.LearningModule;
 import be.winx.lms_backend.module.repository.CourseModuleRepository;
@@ -34,6 +35,9 @@ class ModuleServiceTest {
 
     @Mock
     private CourseService courseService;
+
+    @Mock
+    private EnrollmentService enrollmentService;
 
     @InjectMocks
     private ModuleService moduleService;
@@ -78,10 +82,10 @@ class ModuleServiceTest {
         UUID courseId = UUID.randomUUID();
         when(courseService.getCourse(courseId)).thenThrow(NotFoundException.courseNotFound(courseId));
 
-        assertThatThrownBy(() -> moduleService.getModulesForCourse(courseId))
+        assertThatThrownBy(() -> moduleService.getModulesForCourse(UUID.randomUUID(), courseId))
                 .isInstanceOf(NotFoundException.class);
 
-        verifyNoInteractions(moduleRepository);
+        verifyNoInteractions(enrollmentService, moduleRepository);
     }
 
     @Test
