@@ -1,7 +1,7 @@
 package be.winx.lms_backend.user.api;
 
-import be.winx.lms_backend.generated.model.Role;
-import be.winx.lms_backend.generated.model.UserDto;
+import be.winx.lms_backend.user.api.dto.UserDto;
+import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import org.springframework.stereotype.Component;
 

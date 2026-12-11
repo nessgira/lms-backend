@@ -1,6 +1,6 @@
 package be.winx.lms_backend.course.api;
 
-import be.winx.lms_backend.generated.model.CourseDto;
+import be.winx.lms_backend.course.api.dto.CourseDto;
 import be.winx.lms_backend.course.domain.Course;
 import org.springframework.stereotype.Component;
 

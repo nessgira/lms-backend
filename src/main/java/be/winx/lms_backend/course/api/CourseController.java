@@ -1,71 +1,65 @@
 package be.winx.lms_backend.course.api;
 
-import be.winx.lms_backend.common.exception.NotImplementedException;
-import be.winx.lms_backend.common.security.CurrentUser;
+import be.winx.lms_backend.course.api.dto.CourseDto;
+import be.winx.lms_backend.course.domain.requests.CreateCourseRequest;
+import be.winx.lms_backend.course.domain.requests.UpdateCourseRequest;
 import be.winx.lms_backend.course.service.CourseService;
-import be.winx.lms_backend.generated.api.CoursesApi;
-import be.winx.lms_backend.generated.model.CourseContentDto;
-import be.winx.lms_backend.generated.model.CourseDto;
-import be.winx.lms_backend.generated.model.NameRequest;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Implements {@link CoursesApi}, which is generated from {@code lms-api.yml}.
- * Paths, status codes, request validation and DTOs all come from the contract:
- * to change them, change the yml. Only security and the logic live here.
- */
 @RestController
-public class CourseController implements CoursesApi {
+@RequestMapping(path = "/api/courses")
+public class CourseController {
 
     private static final Logger log = LoggerFactory.getLogger(CourseController.class);
 
     private final CourseService courseService;
     private final CourseMapper courseMapper;
-    private final CurrentUser currentUser;
 
-    public CourseController(CourseService courseService, CourseMapper courseMapper, CurrentUser currentUser) {
+    public CourseController(CourseService courseService, CourseMapper courseMapper) {
         this.courseService = courseService;
         this.courseMapper = courseMapper;
-        this.currentUser = currentUser;
     }
 
-    @Override
+    @PostMapping
     @PreAuthorize("hasRole('COACH')")
-    public CourseDto createCourse(NameRequest nameRequest) {
-        log.info("POST /api/courses called by keycloakId={}", currentUser.keycloakId());
-        return courseMapper.toDto(courseService.createCourse(nameRequest.name()));
+    @ResponseStatus(HttpStatus.CREATED)
+    public CourseDto createCourse(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid CreateCourseRequest createCourse) {
+        log.info("POST /api/courses called by keycloakId={}", jwt.getSubject());
+        return courseMapper.toDto(courseService.createCourse(createCourse.name()));
     }
 
-    @Override
-    public List<CourseDto> getCourses() {
-        log.info("GET /api/courses called by keycloakId={}", currentUser.keycloakId());
+    @GetMapping
+    @ResponseStatus(HttpStatus.OK)
+    public List<CourseDto> getCourses(@AuthenticationPrincipal Jwt jwt) {
+        log.info("GET /api/courses called by keycloakId={}", jwt.getSubject());
         return courseService.getCourses().stream()
                 .map(courseMapper::toDto)
                 .toList();
     }
 
-    @Override
-    public CourseDto getCourse(UUID courseId) {
-        log.info("GET /api/courses/{} called by keycloakId={}", courseId, currentUser.keycloakId());
-        return courseMapper.toDto(courseService.getCourse(courseId));
+    @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public CourseDto getCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        log.info("GET /api/courses/ called by keycloakId={}", jwt.getSubject());
+        return courseMapper.toDto(courseService.getCourse(id));
     }
 
-    @Override
+    @PutMapping("/{id}")
     @PreAuthorize("hasRole('COACH')")
-    public CourseDto renameCourse(UUID courseId, NameRequest nameRequest) {
-        log.info("PUT /api/courses/{} called by keycloakId={}", courseId, currentUser.keycloakId());
-        return courseMapper.toDto(courseService.renameCourse(courseId, nameRequest.name()));
-    }
-
-    @Override
-    public CourseContentDto getCourseContent(UUID courseId) {
-        log.info("GET /api/courses/{}/content called by keycloakId={}", courseId, currentUser.keycloakId());
-        throw new NotImplementedException("getCourseContent");
+    @ResponseStatus(HttpStatus.OK)
+    public CourseDto updateCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                  @Valid @RequestBody UpdateCourseRequest updateCourseRequest) {
+        log.info("PUT /api/courses/ called by keycloakId={}", jwt.getSubject());
+        return courseMapper.toDto(courseService.renameCourse(id, updateCourseRequest.name()));
     }
 }
