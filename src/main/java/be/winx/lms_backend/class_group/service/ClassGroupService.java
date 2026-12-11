@@ -6,6 +6,7 @@ import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
 import be.winx.lms_backend.common.exception.ConflictException;
 import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.service.UserService;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,10 +26,12 @@ public class ClassGroupService {
     private static final Logger log = LoggerFactory.getLogger(ClassGroupService.class);
 
     private final ClassGroupRepository classGroupRepository;
+    private final EnrollmentRepository enrollmentRepository;
     private final UserService userService;
 
-    public ClassGroupService(ClassGroupRepository classGroupRepository, UserService userService) {
+    public ClassGroupService(ClassGroupRepository classGroupRepository, EnrollmentRepository enrollmentRepository, UserService userService) {
         this.classGroupRepository = classGroupRepository;
+        this.enrollmentRepository = enrollmentRepository;
         this.userService = userService;
     }
 
@@ -63,5 +67,26 @@ public class ClassGroupService {
         log.info("getAllClassGroups called");
 
         return classGroupRepository.findAll();
+    }
+
+    public ClassGroupOverview getClassGroupOverview(UUID userKeycloakId, UUID classGroupId) {
+        log.info("getClassGroupOverview called for keycloakId={} and classGroupId={}", userKeycloakId, classGroupId);
+
+        User user = userService.getUserByKeycloakId(userKeycloakId);
+        ClassGroup classGroup = getClassGroupById(classGroupId);
+
+        boolean isCoachOfClass = classGroup.hasCoach(user);
+        boolean isStudentOfClass = enrollmentRepository.existsByStudentIdAndClassGroupId(user.getId(), classGroupId);
+
+        if (!isCoachOfClass && !isStudentOfClass) {
+            throw new ForbiddenException("User with keycloakId=" + userKeycloakId + " is not a member of classGroup with id=" + classGroupId + ".");
+        }
+
+        List<User> coaches = classGroup.getCoaches().stream()
+                .sorted(Comparator.comparing(User::getDisplayName))
+                .toList();
+        List<User> students = enrollmentRepository.findStudentsByClassGroupId(classGroupId);
+
+        return new ClassGroupOverview(classGroup.getId(), classGroup.getName(), coaches, students);
     }
 }

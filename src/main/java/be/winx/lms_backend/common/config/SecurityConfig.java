@@ -20,7 +20,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Configuration
-@EnableMethodSecurity
+// proxyTargetClass: controllers implement generated API interfaces. A JDK interface proxy would hide
+// @RestController from Spring MVC, so always proxy the class itself.
+@EnableMethodSecurity(proxyTargetClass = true)
 public class SecurityConfig {
 
     @Bean
@@ -30,7 +32,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/api/health").permitAll()
+                        .requestMatchers("/openapi/**", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/api/health").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter())));
         return http.build();

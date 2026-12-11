@@ -3,6 +3,7 @@ package be.winx.lms_backend.module.service;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.course.service.CourseService;
+import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.module.domain.CourseModule;
 import be.winx.lms_backend.module.domain.CourseModuleId;
 import be.winx.lms_backend.module.domain.LearningModule;
@@ -26,13 +27,16 @@ public class ModuleService {
     private final ModuleRepository moduleRepository;
     private final CourseModuleRepository courseModuleRepository;
     private final CourseService courseService;
+    private final EnrollmentService enrollmentService;
 
     public ModuleService(ModuleRepository moduleRepository,
                          CourseModuleRepository courseModuleRepository,
-                         CourseService courseService) {
+                         CourseService courseService,
+                         EnrollmentService enrollmentService) {
         this.moduleRepository = moduleRepository;
         this.courseModuleRepository = courseModuleRepository;
         this.courseService = courseService;
+        this.enrollmentService = enrollmentService;
     }
 
     /**
@@ -78,10 +82,11 @@ public class ModuleService {
         return moduleRepository.findAllByOrderByNameAsc();
     }
 
-    public List<LearningModule> getModulesForCourse(UUID courseId) {
-        log.info("getModulesForCourse called for courseId {}", courseId);
+    public List<LearningModule> getModulesForCourse(UUID userKeycloakId, UUID courseId) {
+        log.info("getModulesForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
 
         courseService.getCourse(courseId);
+        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
 
         return moduleRepository.findAllByCourseIdOrderByPosition(courseId);
     }

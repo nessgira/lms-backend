@@ -43,7 +43,7 @@ What the base class gives you:
   that Keycloak role. Use the role **as Keycloak sends it** (lowercase: `"coach"`, `"student"`),
   so the real role converter in `SecurityConfig` is tested too.
 - **`CLIENT_ID`**: the Keycloak client id the fake tokens use.
-- An in-memory H2 database with the real Flyway migrations (profile `test`).
+- An in-memory H2 database with the real Flyway migrations (profile `test`), emptied before every test.
 
 Only the signature check of the token is replaced (by a mocked `JwtDecoder`); everything else is real.
 
@@ -58,10 +58,13 @@ all E2E tests share one context. Any difference in configuration in one test cla
 
 1. **Do not add configuration to an E2E test class.** No `@MockitoBean`, `@TestPropertySource`,
    `@ActiveProfiles`, `@Import` or `@DirtiesContext` on a subclass. See "Changing the configuration".
-2. **Never assume the database is empty.** All E2E tests share one database. Use random ids
-   (`UUID.randomUUID()`) or unique names, and look data up **by id**, not with `findAll()` or `count()`.
-3. **Don't depend on other tests.** Every test creates the data it needs. The order in which test
-   classes run is not fixed.
+2. **Every test starts from an empty database.** All E2E tests share one database, so `E2ETestBase`
+   empties every table before each test. Don't write your own cleanup (`deleteAll()`, `@AfterEach`, ...)
+   in a test class: deleting a subset of tables breaks on foreign keys as soon as another test leaves
+   rows behind that point to them. New tables are cleaned up automatically.
+3. **Don't depend on other tests.** Every test creates the data it needs in the test itself or in
+   its own `@BeforeEach` (which runs after the cleanup). The order in which test classes run is not
+   fixed and differs between Windows and Linux (CI).
 4. **Assert on what you control.** Status codes, field names and your own messages, not default
    validation messages: those depend on the machine's locale.
 

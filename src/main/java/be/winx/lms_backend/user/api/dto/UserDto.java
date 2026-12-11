@@ -1,4 +1,4 @@
-package be.winx.lms_backend.user.api;
+package be.winx.lms_backend.user.api.dto;
 
 import be.winx.lms_backend.user.domain.Role;
 

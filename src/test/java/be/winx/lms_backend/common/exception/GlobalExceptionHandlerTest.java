@@ -50,10 +50,10 @@ class GlobalExceptionHandlerTest {
     void givenNotFoundException_whenHandled_thenReturns404WithMessage() {
         NotFoundException ex = NotFoundException.courseNotFound(UUID.randomUUID());
 
-        ResponseEntity<ErrorResponse> response = handler.handleNotFound(ex);
+        ResponseEntity<List<ErrorResponse>> response = handler.handleNotFound(ex);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        assertEquals(new ErrorResponse(null, ex.getMessage()), response.getBody());
+        assertEquals(List.of(new ErrorResponse(null, ex.getMessage())), response.getBody());
     }
 
     @Test

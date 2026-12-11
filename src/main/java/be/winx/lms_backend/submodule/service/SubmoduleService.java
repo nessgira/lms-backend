@@ -1,6 +1,8 @@
 package be.winx.lms_backend.submodule.service;
 
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.course.service.CourseService;
+import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.module.domain.LearningModule;
 import be.winx.lms_backend.module.service.ModuleService;
 import be.winx.lms_backend.submodule.domain.ModuleSubmodule;
@@ -26,13 +28,20 @@ public class SubmoduleService {
     private final SubmoduleRepository submoduleRepository;
     private final ModuleSubmoduleRepository moduleSubmoduleRepository;
     private final ModuleService moduleService;
+    private final CourseService courseService;
+    private final EnrollmentService enrollmentService;
 
     public SubmoduleService(SubmoduleRepository submoduleRepository,
                             ModuleSubmoduleRepository moduleSubmoduleRepository,
-                            ModuleService moduleService) {
+                            ModuleService moduleService,
+                            CourseService courseService,
+                            EnrollmentService enrollmentService) {
+
         this.submoduleRepository = submoduleRepository;
         this.moduleSubmoduleRepository = moduleSubmoduleRepository;
         this.moduleService = moduleService;
+        this.courseService = courseService;
+        this.enrollmentService = enrollmentService;
     }
 
     @Transactional
@@ -65,6 +74,15 @@ public class SubmoduleService {
         moduleService.getModule(moduleId);
 
         return submoduleRepository.findAllByModuleIdOrderByPosition(moduleId);
+    }
+
+    public List<Submodule> getSubmodulesForCourse(UUID userKeycloakId, UUID courseId) {
+        log.info("getSubmodulesForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+
+        courseService.getCourse(courseId);
+        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+
+        return submoduleRepository.findAllByCourseIdOrderByName(courseId);
     }
 
     @Transactional

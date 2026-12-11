@@ -47,6 +47,11 @@ public class ClassGroup {
         coaches.add(coach);
     }
 
+    public boolean hasCoach(User user) {
+        // Compare ids: User has no equals(), and a coach can be a Hibernate proxy.
+        return coaches.stream().anyMatch(coach -> coach.getId().equals(user.getId()));
+    }
+
     public UUID getId() {
         return id;
     }
