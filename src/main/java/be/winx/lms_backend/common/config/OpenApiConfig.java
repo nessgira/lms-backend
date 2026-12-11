@@ -14,7 +14,7 @@ public class OpenApiConfig {
     private static final String SCHEME_NAME = "keycloak";
 
     @Bean
-    public OpenAPI openAPI(@Value("${keycloak.ream-url}") String realmUrl) {
+    public OpenAPI openAPI(@Value("${keycloak.realm-url}") String realmUrl) {
         String oidc = realmUrl + "/protocol/openid-connect";
 
         return new OpenAPI()
