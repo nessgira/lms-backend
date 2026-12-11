@@ -3,7 +3,6 @@ package be.winx.lms_backend.class_group;
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
 import be.winx.lms_backend.common.E2ETestBase;
-import be.winx.lms_backend.enrollment.domain.Enrollment;
 import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
