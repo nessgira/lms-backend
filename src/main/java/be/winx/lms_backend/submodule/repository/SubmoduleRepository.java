@@ -18,4 +18,18 @@ public interface SubmoduleRepository extends JpaRepository<Submodule, UUID> {
             order by ms.position
             """)
     List<Submodule> findAllByModuleIdOrderByPosition(UUID moduleId);
+
+    @Query("""
+            select s
+            from Submodule s
+            where exists (
+                select 1
+                from ModuleSubmodule ms
+                join CourseModule cm on cm.module = ms.module
+                where ms.submodule = s
+                  and cm.course.id = :courseId
+            )
+            order by s.name
+            """)
+    List<Submodule> findAllByCourseIdOrderByName(UUID courseId);
 }
