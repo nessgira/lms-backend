@@ -32,4 +32,14 @@ public interface CodelabRepository extends JpaRepository<Codelab, UUID> {
             order by c.name
             """)
     List<Codelab> findAllByCourseIdOrderByName(UUID courseId);
+
+    @Query("""
+            select count(sc) > 0
+            from SubmoduleCodelab sc
+            join ModuleSubmodule ms on ms.submodule = sc.submodule
+            join CourseModule cm on cm.module = ms.module
+            where sc.codelab.id = :codelabId
+              and cm.course.id = :courseId
+            """)
+    boolean existsByIdAndCourseId(UUID codelabId, UUID courseId);
 }
