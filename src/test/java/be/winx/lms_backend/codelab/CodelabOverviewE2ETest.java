@@ -28,7 +28,6 @@ import org.springframework.http.HttpHeaders;
 
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -129,6 +128,7 @@ class CodelabOverviewE2ETest extends E2ETestBase {
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(UUID.randomUUID(), "coach")))
                 .andExpectAll(
                         status().isOk(),
-                        jsonPath("$[*].id", hasItem(unlinked.getId().toString())));
+                        jsonPath("$.length()").value(1),
+                        jsonPath("$[0].id").value(unlinked.getId().toString()));
     }
 }
