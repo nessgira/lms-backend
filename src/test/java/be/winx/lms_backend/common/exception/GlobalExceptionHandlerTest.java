@@ -57,18 +57,6 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("NotImplementedException returns 501 with its message")
-    void givenNotImplementedException_whenHandled_thenReturns501WithMessage() {
-        NotImplementedException ex = new NotImplementedException("getCourseContent");
-
-        ResponseEntity<List<ErrorResponse>> response = handler.handleNotImplemented(ex);
-
-        assertEquals(HttpStatus.NOT_IMPLEMENTED, response.getStatusCode());
-        assertEquals(List.of(new ErrorResponse(null,
-                "Operation getCourseContent is in the API contract but not implemented yet.")), response.getBody());
-    }
-
-    @Test
     @DisplayName("Validation errors return 400 with one error per field")
     void givenInvalidField_whenHandled_thenReturns400WithFieldErrors() {
         BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "request");

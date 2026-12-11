@@ -78,13 +78,6 @@ public class GlobalExceptionHandler {
                 .body(List.of(new ErrorResponse(null, "Resource not found")));
     }
 
-    @ExceptionHandler(NotImplementedException.class)
-    public ResponseEntity<List<ErrorResponse>> handleNotImplemented(NotImplementedException ex) {
-        log.warn("Endpoint not implemented yet: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                .body(List.of(new ErrorResponse(null, ex.getMessage())));
-    }
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<List<ErrorResponse>> handleUnexpected(Exception ex) {
         log.error("Unexpected error", ex);
