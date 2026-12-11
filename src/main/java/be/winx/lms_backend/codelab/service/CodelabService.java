@@ -6,6 +6,8 @@ import be.winx.lms_backend.codelab.domain.SubmoduleCodelabId;
 import be.winx.lms_backend.codelab.repository.CodelabRepository;
 import be.winx.lms_backend.codelab.repository.SubmoduleCodelabRepository;
 import be.winx.lms_backend.common.exception.NotFoundException;
+import be.winx.lms_backend.course.service.CourseService;
+import be.winx.lms_backend.enrollment.service.EnrollmentService;
 import be.winx.lms_backend.submodule.domain.Submodule;
 import be.winx.lms_backend.submodule.service.SubmoduleService;
 import jakarta.validation.constraints.NotBlank;
@@ -27,11 +29,19 @@ public class CodelabService {
     private final CodelabRepository codelabRepository;
     private final SubmoduleCodelabRepository submoduleCodelabRepository;
     private final SubmoduleService submoduleService;
+    private final CourseService courseService;
+    private final EnrollmentService enrollmentService;
 
-    public CodelabService(CodelabRepository codelabRepository, SubmoduleCodelabRepository submoduleCodelabRepository, SubmoduleService submoduleService) {
+    public CodelabService(CodelabRepository codelabRepository,
+                          SubmoduleCodelabRepository submoduleCodelabRepository,
+                          SubmoduleService submoduleService,
+                          CourseService courseService,
+                          EnrollmentService enrollmentService) {
         this.codelabRepository = codelabRepository;
         this.submoduleCodelabRepository = submoduleCodelabRepository;
         this.submoduleService = submoduleService;
+        this.courseService = courseService;
+        this.enrollmentService = enrollmentService;
     }
 
 
@@ -81,6 +91,15 @@ public class CodelabService {
         submoduleService.getSubmodule(submoduleId);
 
         return codelabRepository.findAllBySubmoduleIdOrderByPosition(submoduleId);
+    }
+
+    public List<Codelab> getCodelabsForCourse(UUID userKeycloakId, UUID courseId) {
+        log.info("getCodelabsForCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+
+        courseService.getCourse(courseId);
+        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+
+        return codelabRepository.findAllByCourseIdOrderByName(courseId);
     }
 
     @Transactional

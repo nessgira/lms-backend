@@ -1,5 +1,6 @@
 package be.winx.lms_backend.class_group.domain;
 
+import be.winx.lms_backend.course.domain.Course;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import jakarta.persistence.*;
@@ -27,6 +28,10 @@ public class ClassGroup {
             inverseJoinColumns = @JoinColumn(name = "user_id")
     )
     private Set<User> coaches = new HashSet<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private Course course;
 
     protected ClassGroup() {}
 
@@ -57,5 +62,10 @@ public class ClassGroup {
 
     public Set<User> getCoaches() {
         return Collections.unmodifiableSet(coaches);
+    }
+
+    public void linkCourse(Course course) {
+        if (course == null) throw new IllegalArgumentException("The provided course cannot be null.");
+        this.course = course;
     }
 }

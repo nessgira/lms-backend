@@ -12,6 +12,8 @@ import java.util.UUID;
 public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
     boolean existsByStudentIdAndClassGroupId(UUID studentId, UUID classGroupId);
 
+    boolean existsByStudentIdAndClassGroupCourseId(UUID studentId, UUID courseId);
+
     @Query("select e.student from Enrollment e where e.classGroup.id = :classGroupId order by e.student.displayName")
     List<User> findStudentsByClassGroupId(@Param("classGroupId") UUID classGroupId);
 }
