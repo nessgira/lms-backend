@@ -51,7 +51,7 @@ public class UserService {
         log.info("getUserByKeycloakId called for keycloakId={}", keycloakId);
 
         return userRepository.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> NotFoundException.userNotFound(keycloakId));
+                .orElseThrow(() -> NotFoundException.userNotFoundByKeycloakId(keycloakId));
     }
 
     /**
@@ -108,6 +108,6 @@ public class UserService {
         log.info("getUserById called for userId={}", userId);
 
         return userRepository.findById(userId)
-                .orElseThrow(() -> NotFoundException.userNotFound(userId));
+                .orElseThrow(() -> NotFoundException.userNotFoundById(userId));
     }
 }
