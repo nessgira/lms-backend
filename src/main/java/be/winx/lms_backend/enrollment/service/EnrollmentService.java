@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -53,6 +54,14 @@ public class EnrollmentService {
         log.info("New Enrollment {} created", createdEnrollment.getId());
 
         return createdEnrollment;
+    }
+
+    public List<ClassGroup> getMyClassGroups(UUID userKeycloakId) {
+        log.info("getMyClassGroups called for keycloakId={}", userKeycloakId);
+
+        User student = userService.getUserByKeycloakId(userKeycloakId);
+
+        return enrollmentRepository.findClassGroupsByStudentId(student.getId());
     }
 
     public void assertCanViewCourse(UUID userKeycloakId, UUID courseId) {
