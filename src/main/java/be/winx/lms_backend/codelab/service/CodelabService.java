@@ -121,4 +121,16 @@ public class CodelabService {
         log.info("Codelab {} updated", codelabId);
         return codelab;
     }
+
+    public Codelab getCodelabByIdForCourse(UUID userKeycloakId, UUID courseId, UUID codelabId) {
+        log.info("getCodelabByIdForCourse called for keycloakId={}, codelabId={} and courseId={}", userKeycloakId, codelabId, courseId);
+
+        courseService.getCourse(courseId);
+        enrollmentService.assertCanViewCourse(userKeycloakId, courseId);
+        if (!codelabRepository.existsByIdAndCourseId(codelabId, courseId)) {
+            throw NotFoundException.codelabNotFound(codelabId);
+        }
+
+        return getCodelab(codelabId);
+    }
 }

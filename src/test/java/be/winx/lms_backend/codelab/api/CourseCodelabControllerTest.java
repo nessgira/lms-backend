@@ -35,4 +35,13 @@ class CourseCodelabControllerTest {
 
         verifyNoInteractions(codelabService);
     }
+
+    @Test
+    void getCodelabByIdForCourse_asAdmin_returns403() throws Exception {
+        mockMvc.perform(get("/api/courses/{courseId}/codelabs/{codelabId}", UUID.randomUUID(), UUID.randomUUID())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(codelabService);
+    }
 }
