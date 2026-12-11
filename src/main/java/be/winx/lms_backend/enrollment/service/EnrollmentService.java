@@ -54,4 +54,21 @@ public class EnrollmentService {
 
         return createdEnrollment;
     }
+
+    public void assertCanViewCourse(UUID userKeycloakId, UUID courseId) {
+        log.info("assertCanViewCourse called for keycloakId={} and courseId={}", userKeycloakId, courseId);
+
+        User user = userService.getUserByKeycloakId(userKeycloakId);
+
+        boolean allowed = switch (user.getRole()) {
+            case COACH -> true;
+            case STUDENT -> enrollmentRepository.existsByStudentIdAndClassGroupCourseId(user.getId(), courseId);
+            case ADMIN -> false;
+        };
+
+        if (!allowed) {
+            throw new ForbiddenException("User with keycloakId=" + userKeycloakId
+                    + " is not allowed to view course with id=" + courseId + ".");
+        }
+    }
 }
