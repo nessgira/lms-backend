@@ -3,6 +3,7 @@ package be.winx.lms_backend.class_group;
 import be.winx.lms_backend.class_group.domain.ClassGroup;
 import be.winx.lms_backend.class_group.repository.ClassGroupRepository;
 import be.winx.lms_backend.common.E2ETestBase;
+import be.winx.lms_backend.enrollment.repository.EnrollmentRepository;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.User;
 import be.winx.lms_backend.user.repository.UserRepository;
@@ -19,6 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ClassGroupFetchingE2ETest extends E2ETestBase {
+
+    @Autowired
+    private EnrollmentRepository enrollmentRepository;
 
     @Autowired
     private ClassGroupRepository classGroupRepository;

@@ -1,4 +1,4 @@
-package be.winx.lms_backend.class_group.api;
+package be.winx.lms_backend.class_group.api.dto;
 
 import java.util.UUID;
 

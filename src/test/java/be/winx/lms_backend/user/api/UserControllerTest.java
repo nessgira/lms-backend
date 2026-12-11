@@ -44,7 +44,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
                         .claim("display_name", "Ada")
-                .claim("realm_access", Map.of("roles", List.of("student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"));
 
@@ -60,7 +60,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claim("display_name", "Ada")
-                .claim("realm_access", Map.of("roles", List.of("coach"))))))
+                        .claim("realm_access", Map.of("roles", List.of("coach"))))))
                 .andExpect(status().isOk());
 
         verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
@@ -75,7 +75,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claim("display_name", "Ada")
-                .claim("realm_access", Map.of("roles", List.of("coach", "student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("coach", "student"))))))
                 .andExpect(status().isOk());
 
         verify(userService).provisionUser(eq(keycloakId), any(), any(), eq(Role.COACH));
@@ -89,7 +89,7 @@ class UserControllerTest {
                         .subject(keycloakId.toString()))))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing fields in the access token.")
+                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing fields in the access token.")
                 );
     }
 
@@ -99,10 +99,10 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                .claim("realm_access", Map.of("roles", List.of("invalid"))))))
+                        .claim("realm_access", Map.of("roles", List.of("invalid"))))))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing valid role.")
+                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing valid role.")
                 );
     }
 
@@ -114,7 +114,7 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token.subject(keycloakId.toString())
                         .claim("display_name", "Ada")
-                .claim("realm_access", Map.of("roles", List.of("student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
     }
@@ -132,10 +132,10 @@ class UserControllerTest {
 
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
-                .claim("realm_access", Map.of("roles", List.of("student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpectAll(
                         status().isForbidden(),
-                        jsonPath("$.message").value("User with keycloakId " + keycloakId + " is missing a display name in the access token.")
+                        jsonPath("$[0].message").value("User with keycloakId " + keycloakId + " is missing a display name in the access token.")
                 );
 
         verifyNoInteractions(userService);
@@ -149,7 +149,7 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users/me").with(jwt().jwt(token -> token
                         .subject(keycloakId.toString())
                         .claims(c -> c.putAll(claims))
-                .claim("realm_access", Map.of("roles", List.of("student"))))))
+                        .claim("realm_access", Map.of("roles", List.of("student"))))))
                 .andExpect(status().isCreated());
     }
 

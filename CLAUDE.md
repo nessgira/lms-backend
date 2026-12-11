@@ -34,6 +34,7 @@ The language Claude uses in conversation is up to each developer (see their `CLA
   (get-or-create), not login. Never use the password grant.
 - **No separate username:** a user only has `displayName` and `email`. When a story says
   "username", it means the email address.
+- **Errors are always a list of `ErrorResponse`**
 - **Mappers are Spring beans** (`@Component`), injected through the constructor.
 - **Database changes go through Flyway migrations** (`V<n>__description.sql`). Never edit a
   migration that has already run; add a new one. `ddl-auto=validate`.

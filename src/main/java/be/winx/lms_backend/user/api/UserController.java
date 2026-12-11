@@ -1,6 +1,7 @@
 package be.winx.lms_backend.user.api;
 
 import be.winx.lms_backend.common.exception.ForbiddenException;
+import be.winx.lms_backend.user.api.dto.UserDto;
 import be.winx.lms_backend.user.domain.Role;
 import be.winx.lms_backend.user.domain.request.UpdateUserRequest;
 import be.winx.lms_backend.user.service.ProvisionResult;
