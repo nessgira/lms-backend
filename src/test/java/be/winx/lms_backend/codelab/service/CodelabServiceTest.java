@@ -4,6 +4,7 @@ import be.winx.lms_backend.codelab.domain.Codelab;
 import be.winx.lms_backend.codelab.domain.SubmoduleCodelabId;
 import be.winx.lms_backend.codelab.repository.CodelabRepository;
 import be.winx.lms_backend.codelab.repository.SubmoduleCodelabRepository;
+import be.winx.lms_backend.common.exception.ForbiddenException;
 import be.winx.lms_backend.common.exception.NotFoundException;
 import be.winx.lms_backend.course.service.CourseService;
 import be.winx.lms_backend.enrollment.service.EnrollmentService;
@@ -20,6 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -114,5 +116,31 @@ class CodelabServiceTest {
                 codelabId, "Create a record", "Learn how to create a record.", null))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining(codelabId.toString());
+    }
+
+    @Test
+    void getCodelabByIdForCourse_whenCodelabIsNotInCourse_throwsNotFoundException() {
+        UUID courseId = UUID.randomUUID();
+        UUID codelabId = UUID.randomUUID();
+        when(codelabRepository.existsByIdAndCourseId(codelabId, courseId)).thenReturn(false);
+
+        assertThatThrownBy(() -> codelabService.getCodelabByIdForCourse(UUID.randomUUID(), courseId, codelabId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining(codelabId.toString());
+
+        verify(codelabRepository, never()).findById(any());
+    }
+
+    @Test
+    void getCodelabByIdForCourse_whenUserMayNotViewCourse_throwsForbiddenException() {
+        UUID userKeycloakId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        doThrow(new ForbiddenException("Not allowed to view course."))
+                .when(enrollmentService).assertCanViewCourse(userKeycloakId, courseId);
+
+        assertThatThrownBy(() -> codelabService.getCodelabByIdForCourse(userKeycloakId, courseId, UUID.randomUUID()))
+                .isInstanceOf(ForbiddenException.class);
+
+        verifyNoInteractions(codelabRepository);
     }
 }

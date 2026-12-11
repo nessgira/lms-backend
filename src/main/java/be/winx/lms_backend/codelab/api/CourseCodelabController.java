@@ -40,4 +40,14 @@ public class CourseCodelabController {
         UUID userKeycloakId = UUID.fromString(jwt.getSubject());
         return codelabMapper.toDto(codelabService.getCodelabsForCourse(userKeycloakId, courseId));
     }
+
+    @GetMapping(path = "/{codelabId}")
+    @PreAuthorize("hasAnyRole('COACH', 'STUDENT')")
+    public CodelabDto getCodelabByIdForCourse(@AuthenticationPrincipal Jwt jwt,
+                                              @PathVariable UUID courseId,
+                                              @PathVariable UUID codelabId) {
+        log.info("GET /api/courses/{}/codelabs/{} called by keycloakId={}", courseId, codelabId, jwt.getSubject());
+        UUID userKeycloakId = UUID.fromString(jwt.getSubject());
+        return codelabMapper.toDto(codelabService.getCodelabByIdForCourse(userKeycloakId, courseId, codelabId));
+    }
 }
