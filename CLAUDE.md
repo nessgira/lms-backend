@@ -34,9 +34,7 @@ The language Claude uses in conversation is up to each developer (see their `CLA
   (get-or-create), not login. Never use the password grant.
 - **No separate username:** a user only has `displayName` and `email`. When a story says
   "username", it means the email address.
-- **Contract-first API:** `src/main/resources/static/openapi/lms-api.yml` is the source of truth.
-  Controllers implement the interfaces generated from it; change the yml first, never generated
-  code. Errors are always a list of `ErrorResponse`. Details: `docs/api-contract.md`.
+- **Errors are always a list of `ErrorResponse`**
 - **Mappers are Spring beans** (`@Component`), injected through the constructor.
 - **Database changes go through Flyway migrations** (`V<n>__description.sql`). Never edit a
   migration that has already run; add a new one. `ddl-auto=validate`.
